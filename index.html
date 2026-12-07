@@ -3037,6 +3037,9 @@ ON CONFLICT (email) DO NOTHING;`;
           if (!emp) return;
           const cfg = Object.assign(createDefaultSiteConfig(emp), (s.published && typeof s.published === 'object') ? s.published : {});
           state.siteCustomizations[emp.id] = { draft: Object.assign({}, cfg), published: Object.assign({}, cfg), hasUnpublishedChanges: false, updatedAt: nowStr(), publishedAt: nowStr() };
+          // A página inicial (lista de lojas) usa a logo/banner da empresa; se ainda não foram copiados, usa os do site publicado.
+          if (!emp.logoUrl && cfg.logoUrl) emp.logoUrl = cfg.logoUrl;
+          if (!emp.bannerUrl && cfg.bannerUrl) emp.bannerUrl = cfg.bannerUrl;
         });
         // Anúncios patrocinados (uma linha por loja-alvo)
         const adMap = {};
@@ -8658,8 +8661,9 @@ ${(() => {
         nome: pub.nome || emp.nome, descricao: pub.descricao || emp.descricao, cor_principal: pub.corPrincipal || emp.corPrincipal,
         cor_botoes: pub.corBotoes || emp.corBotoes, cor_secundaria: pub.corSecundaria || emp.corSecundaria,
         logo_url: pub.logoUrl || emp.logoUrl, banner_url: pub.bannerUrl || emp.bannerUrl, headline: pub.headline || emp.headline || '',
-      }).eq('id', companyId);
+      }).eq('id', companyId).select('id');
       if (r2.error) { showToast(opErrMsg(r2.error), 'error'); return; }
+      if (!r2.data || r2.data.length === 0) { showToast('O site foi publicado, mas a logo/banner da página inicial não puderam ser atualizados (assinatura inválida ou sem permissão).', 'error'); }
       entry._dirty = false;
       await opDone('Site publicado!');
     }
