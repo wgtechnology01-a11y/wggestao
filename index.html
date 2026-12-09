@@ -589,7 +589,9 @@
     html.a11y-dys body, html.a11y-dys input, html.a11y-dys select, html.a11y-dys textarea, html.a11y-dys button { font-family: 'Atkinson Hyperlegible', 'Inter', Arial, sans-serif !important; }
     html.a11y-dys #app { letter-spacing: .04em; word-spacing: .14em; line-height: 1.75; }
       @media (min-width: 1024px) { .item-livre { grid-column: span 2; } }
-  </style>
+      .m-burger { display: none; }
+    @media (max-width: 767px) { .m-burger { display: inline-flex; } .m-tabs-row { display: none !important; } }
+</style>
 </head>
 <body>
   <div id="global-error-banner" class="global-error-banner hidden"></div>
@@ -3780,6 +3782,7 @@ ON CONFLICT (email) DO NOTHING;`;
           <div class="grid-1 grid-3-lg">
             ${state.planos.filter((p) => p.ativo !== false).map((pl) => {
               const preco = ciclo === 'anual' ? pl.precoAnual : pl.precoMensal;
+              const semAnual = ciclo === 'anual' && !planoTemAnualF12(pl);
               return `
                 <div class="card" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
                   <div>
@@ -3788,7 +3791,7 @@ ON CONFLICT (email) DO NOTHING;`;
                       <span class="badge badge-blue">${escapeHtml(pl.diasTeste)} dias grátis</span>
                     </div>
                     <p style="margin:6px 0 14px;font-size:13px;color:var(--slate-600);">${escapeHtml(pl.descricao)}</p>
-                    <div style="font-size:26px;font-weight:800;color:var(--slate-900);">${formatBRL(preco)} <span style="font-size:12px;font-weight:600;color:var(--slate-500);">/${ciclo === 'anual' ? 'ano' : 'mês'}</span></div>
+                    ${semAnual ? '<div style="font-size:15px;font-weight:700;color:var(--slate-500);">Sem opção anual neste plano</div>' : `<div style="font-size:26px;font-weight:800;color:var(--slate-900);">${formatBRL(preco)} <span style="font-size:12px;font-weight:600;color:var(--slate-500);">/${ciclo === 'anual' ? 'ano' : 'mês'}</span></div>`}
                     <ul style="margin:14px 0 0;padding-left:18px;font-size:13px;color:var(--slate-700);display:flex;flex-direction:column;gap:6px;">
                       ${(pl.recursos || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
                       <li>Até ${escapeHtml(pl.limiteProdutos)} produtos</li>
@@ -3803,8 +3806,8 @@ ON CONFLICT (email) DO NOTHING;`;
                       })()}
                     </ul>
                   </div>
-                  <button type="button" class="btn btn-primary" style="width:100%;" onclick="assinarOuSelecionarPlano('${escapeHtml(pl.id)}')">
-                    ${emp ? 'Solicitar este plano' : 'Começar com este plano'}
+                  <button type="button" class="btn btn-primary" style="width:100%;" ${semAnual ? 'disabled' : ''} onclick="assinarOuSelecionarPlano('${escapeHtml(pl.id)}')">
+                    ${semAnual ? 'Escolha o plano mensal' : emp ? 'Solicitar este plano' : 'Começar com este plano'}
                   </button>
                 </div>
               `;
@@ -3843,6 +3846,7 @@ ON CONFLICT (email) DO NOTHING;`;
       const emp = getActiveCompany();
       if (!pl || !canManagePlanPayment(emp)) { showToast('Entre com a conta da empresa para solicitar um plano.', 'error'); return; }
       const ciclo = ui.planosCiclo === 'anual' ? 'anual' : 'mensal';
+      if (ciclo === 'anual' && !planoTemAnualF12(pl)) { showToast('Este plano não tem opção anual. Escolha o mensal.', 'error'); return; }
       const valor = ciclo === 'anual' ? Number(pl.precoAnual) || 0 : Number(pl.precoMensal) || 0;
       const aberta = getOpenPlanRequest(emp.id);
       if (aberta && aberta.planId === pl.id && aberta.ciclo === ciclo) {
@@ -3925,7 +3929,7 @@ ON CONFLICT (email) DO NOTHING;`;
       const aberta = r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado';
       const venc = r.vencimento ? r.vencimento.split('-').reverse().join('/') : '';
       let pixBlock = '';
-      if (!pl.pixCodigo && (pl.linkPagamento || pl.modo === 'mercadopago')) {
+      if (!pl.pixCodigo && (pl.linkPagamento || pl.linkPagamentoAnual || pl.modo === 'mercadopago')) {
         pixBlock = '';
       } else if (!pl.pixCodigo) {
         pixBlock = `<div style="background:var(--amber-100);color:#92400e;border-radius:12px;padding:14px;font-size:13px;">O Pix deste plano ainda não foi configurado. Sua solicitação já foi enviada e o suporte entrará em contato com os dados de pagamento.</div>`;
@@ -4336,7 +4340,7 @@ ON CONFLICT (email) DO NOTHING;`;
                                   <span style="font-weight:800;font-size:15px;color:${escapeHtml(corP)};white-space:nowrap;">${formatBRL(p.preco)}</span>
                                 </div>
                                 ${site.mostrarDescricaoCard ? `<p style="margin:6px 0 0;font-size:12px;color:var(--slate-600);">${escapeHtml(p.descricao)}</p>` : ''}
-                                ${p.infoAdicional ? `<p style="margin:4px 0 0;font-size:11px;color:var(--slate-500);">${escapeHtml(p.infoAdicional)}</p>` : ''}
+                                ${p.infoAdicional ? `<p style="margin:6px 0 0;font-size:12px;color:var(--slate-600);white-space:pre-line;">${escapeHtml(p.infoAdicional)}</p>` : ''}
                                 <div style="margin-top:8px;font-size:11px;">
                                   ${
                                      esgotado
@@ -4720,7 +4724,7 @@ ON CONFLICT (email) DO NOTHING;`;
                         </div>
                         <div style="display:flex;gap:8px;">
                           <input id="lPass" type="${ui.showLoginPass ? 'text' : 'password'}" class="input" required placeholder="Digite sua senha" />
-                          <button type="button" class="btn btn-outline btn-sm" onclick="ui.showLoginPass=!ui.showLoginPass; renderApp();">${ui.showLoginPass ? 'Ocultar' : 'Mostrar'}</button>
+                          <button type="button" class="btn btn-outline btn-sm" onclick="togglePassF11('lPass','showLoginPass',this)">${ui.showLoginPass ? 'Ocultar' : 'Mostrar'}</button>
                         </div>
                       </div>
                       <button type="submit" class="btn btn-primary" style="width:100%;">Entrar</button>
@@ -4770,7 +4774,7 @@ ON CONFLICT (email) DO NOTHING;`;
                         <label class="label">Senha</label>
                         <div style="display:flex;gap:8px;">
                           <input id="rUsrPass" type="${ui.showRegPass ? 'text' : 'password'}" class="input" required minlength="3" placeholder="Crie uma senha" />
-                          <button type="button" class="btn btn-outline btn-sm" onclick="ui.showRegPass=!ui.showRegPass; renderApp();">${ui.showRegPass ? 'Ocultar' : 'Mostrar'}</button>
+                          <button type="button" class="btn btn-outline btn-sm" onclick="togglePassF11('rUsrPass','showRegPass',this)">${ui.showRegPass ? 'Ocultar' : 'Mostrar'}</button>
                         </div>
                       </div>
                       <button type="submit" class="btn btn-primary" style="width:100%;">Criar minha loja</button>
@@ -5271,7 +5275,8 @@ ON CONFLICT (email) DO NOTHING;`;
                 <div><label class="label">Quantidade inicial em estoque</label><input id="prQtd" type="number" min="0" class="input" required value="${dv('prQtd','10')}" oninput="ui.newProdDraft.prQtd=this.value" /></div>
                 <div><label class="label">Descrição curta</label><input id="prDesc" type="text" class="input" placeholder="Detalhes do item para o site público..." value="${dv('prDesc','')}" oninput="ui.newProdDraft.prDesc=this.value" /></div>
               </div>
-              <div><label class="label">Informações adicionais (opcional)</label><input id="prInfo" type="text" class="input" placeholder="Ex: Garantia de 12 meses, serve 2 pessoas..." value="${dv('prInfo','')}" oninput="ui.newProdDraft.prInfo=this.value" /></div>
+              <div><label class="label">Mais informações (opcional)</label><textarea id="prInfo" class="textarea" rows="4" maxlength="800" placeholder="Ex.:&#10;Cores: preto, branco, azul&#10;Tamanhos disponíveis: P, M, G, GG&#10;Tecido: algodão" oninput="ui.newProdDraft.prInfo=this.value">${dv('prInfo','')}</textarea>
+                <div style="font-size:11px;color:var(--slate-500);margin-top:3px;">Aparece no card do produto no site da loja. Use uma linha para cada informação (cor, tamanho, garantia...).</div></div>
               ${renderImageUploadField(slotId, 'Foto do produto (galeria ou computador)', 'produtos')}
               ${ui.newProdUploadError ? `<div style="background:var(--red-100);color:var(--red-600);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;">
                 <strong>Falha ao enviar a imagem ao Supabase Storage.</strong><br/>${escapeHtml(ui.newProdUploadError)}<br/>
@@ -5467,7 +5472,7 @@ ON CONFLICT (email) DO NOTHING;`;
               <div><label class="label">Estoque mínimo (alerta)</label><input id="epMin" type="number" min="0" class="input" value="${f('estoqueMinimo','5')}" ${set('estoqueMinimo')} /></div>
             </div>
             <div><label class="label">Descrição curta</label><input id="epDesc" type="text" class="input" value="${f('descricao','')}" ${set('descricao')} /></div>
-            <div><label class="label">Informações adicionais</label><input id="epInfo" type="text" class="input" value="${f('infoAdicional','')}" ${set('infoAdicional')} /></div>
+            <div><label class="label">Mais informações (cor, tamanhos disponíveis...)</label><textarea id="epInfo" class="textarea" rows="4" maxlength="800" ${set('infoAdicional')}>${f('infoAdicional','')}</textarea></div>
             <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;">
               <input id="epAtivo" type="checkbox" ${d.ativo ? 'checked' : ''} onchange="ui.editProd.draft.ativo=this.checked" /> Produto ativo (visível na loja e nas vendas)
             </label>
@@ -6860,6 +6865,7 @@ ON CONFLICT (email) DO NOTHING;`;
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${renderNotifBell(true)}
+              <button type="button" class="btn btn-ghost-light btn-sm m-burger" onclick="ui.masterMobileMenu=true; renderApp();">☰ Menu</button>
               <button type="button" class="btn btn-ghost-light btn-sm" onclick="state.view='painel'; renderApp();">Painel Empresarial</button>
               <button type="button" class="btn btn-ghost-light btn-sm" onclick="state.view='home'; renderApp();">Portal Público</button>
               <button type="button" class="btn btn-danger-soft btn-sm" onclick="logoutSession();">Sair</button>
@@ -6868,8 +6874,10 @@ ON CONFLICT (email) DO NOTHING;`;
         </header>
 
         ${renderNotifPanel()}
+        ${renderMasterDrawerF11(activeM)}
         <main class="container" style="flex:1;padding-top:20px;padding-bottom:48px;">
-          <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px;border-bottom:1px solid var(--slate-200);">
+          <div class="m-burger" style="margin-bottom:14px;font-size:13px;color:var(--slate-600);align-items:center;gap:6px;">Você está em: <strong style="color:var(--slate-900);">${escapeHtml((MASTER_ABAS.find((t) => t.id === activeM) || {}).label || '')}</strong></div>
+          <div class="m-tabs-row" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px;border-bottom:1px solid var(--slate-200);">
             ${MASTER_ABAS.map((tab) => {
               const pagPend = (state.solicitacoesPlano || []).filter((r) => r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado').length;
               const impPend = (state.boosts || []).filter((b) => b.status === 'pendente').length;
@@ -7279,7 +7287,7 @@ ON CONFLICT (email) DO NOTHING;`;
               <div class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
                 <div><label class="label">Nome</label><input id="mpNome" type="text" class="input" required value="${escapeHtml(editPlan ? editPlan.nome : '')}" /></div>
                 <div><label class="label">Mensal (R$)</label><input id="mpPrecoM" type="number" step="0.01" min="0" class="input" required oninput="updatePlanPixPreview()" value="${escapeHtml(editPlan ? editPlan.precoMensal : '')}" /></div>
-                <div><label class="label">Anual (R$)</label><input id="mpPrecoA" type="number" step="0.01" min="0" class="input" required value="${escapeHtml(editPlan ? editPlan.precoAnual : '')}" /></div>
+                <div><label class="label">Anual (R$) <span style="font-weight:400;color:var(--slate-500);">(opcional; 0 = sem plano anual)</span></label><input id="mpPrecoA" type="number" step="0.01" min="0" class="input" value="${escapeHtml(editPlan ? editPlan.precoAnual : '')}" /></div>
                 <div><label class="label">Dias teste</label><input id="mpDiasTeste" type="number" min="0" max="365" class="input" required value="${escapeHtml(editPlan ? editPlan.diasTeste : 14)}" /></div>
               </div>
               <div class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
@@ -7325,8 +7333,10 @@ ${(() => {
                       <option value="mercadopago" ${editPlan && editPlan.modo === 'mercadopago' ? 'selected' : ''}>Mercado Pago automático (libera o plano sozinho)</option>
                     </select></div>
                   <div id="mpLinkBox" style="${editPlan && editPlan.modo === 'mercadopago' ? 'display:none;' : ''}">
-                    <label class="label">Link de pagamento (botão "Pagar agora")</label>
+                    <label class="label">Link de pagamento MENSAL (botão "Pagar agora")</label>
                     <input id="mpLink" type="url" class="input" maxlength="500" placeholder="https://mpago.la/..." value="${escapeHtml(editPlan ? editPlan.linkPagamento || '' : '')}" />
+                    <label class="label" style="margin-top:10px;">Link de pagamento ANUAL <span style="font-weight:400;color:var(--slate-500);">(opcional)</span></label>
+                    <input id="mpLinkAnual" type="url" class="input" maxlength="500" placeholder="https://mpago.la/... (deixe vazio se o plano não tiver anual)" value="${escapeHtml(editPlan ? editPlan.linkPagamentoAnual || '' : '')}" />
                     <div style="margin-top:8px;font-size:11px;color:var(--slate-600);">Link de retorno (use na página de pagamento como "voltar ao site"):
                       <input class="input" readonly onclick="this.select()" style="margin-top:4px;font-size:11px;" value="${escapeHtml(appReturnUrlF9())}" /></div>
                   </div>
@@ -7352,7 +7362,7 @@ ${(() => {
                   <div style="font-size:17px;font-weight:800;">${formatBRL(pl.precoMensal)}/mês • ${formatBRL(pl.precoAnual)}/ano</div>
                   ${(() => { const c = getPlanConfig(pl); const n = PLAN_FEATURES.filter((f) => c.features[f.id]).length; return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
                     <span class="badge badge-blue">${escapeHtml(PLAN_MODALIDADES[c.modalidade])}</span>
-                    <span class="badge ${pl.linkPagamento || pl.modo === 'mercadopago' ? 'badge-green' : 'badge-amber'}">${pl.modo === 'mercadopago' ? 'Mercado Pago automático' : pl.linkPagamento ? 'Link de pagamento' : 'Link pendente'}</span>
+                    <span class="badge ${pl.linkPagamento || pl.modo === 'mercadopago' ? 'badge-green' : 'badge-amber'}">${pl.modo === 'mercadopago' ? 'Mercado Pago automático' : pl.linkPagamento ? 'Link mensal' + (pl.linkPagamentoAnual ? ' + anual' : '') : 'Link pendente'}</span>
                     <span class="badge badge-slate">${n}/${PLAN_FEATURES.length} recursos</span>
                   </div>`; })()}
                 </div>
@@ -8839,7 +8849,7 @@ ${(() => {
         limitePedidosMes: Number(p.limite_pedidos_mes) || 0, modalidade: p.modalidade || 'site_painel', funcionalidades: p.funcionalidades || {},
         ativo: p.ativo !== false, recursos: Array.isArray(p.recursos) ? p.recursos : [], ordem: p.ordem,
         pixCodigo: (ppm && ppm.pix_codigo) || '', pixInstrucoes: (ppm && ppm.instrucoes) || '',
-        linkPagamento: (ppm && ppm.link_pagamento) || '', modo: (ppm && ppm.modo) || 'manual',
+        linkPagamento: (ppm && ppm.link_pagamento) || '', linkPagamentoAnual: (ppm && ppm.link_pagamento_anual) || '', modo: (ppm && ppm.modo) || 'manual',
       };
     }
 
@@ -8883,7 +8893,7 @@ ${(() => {
         if (!rq.error) state.solicitacoesPlano = (rq.data || []).map(mapReqRow);
         if (!pm.error) (pm.data || []).forEach((x) => {
           const pl = state.planos.find((p) => p.id === x.plan_id);
-          if (pl) { pl.pixCodigo = x.pix_codigo || ''; pl.pixInstrucoes = x.instrucoes || ''; pl.linkPagamento = x.link_pagamento || ''; pl.modo = x.modo || 'manual'; }
+          if (pl) { pl.pixCodigo = x.pix_codigo || ''; pl.pixInstrucoes = x.instrucoes || ''; pl.linkPagamento = x.link_pagamento || ''; pl.linkPagamentoAnual = x.link_pagamento_anual || ''; pl.modo = x.modo || 'manual'; }
         });
       } catch (e) { console.warn('loadCompanyPlanData', e); }
     }
@@ -9175,9 +9185,14 @@ ${(() => {
         }
         const modoSel = g('mpModo')?.value === 'mercadopago' ? 'mercadopago' : 'manual';
         const linkPg = modoSel === 'mercadopago' ? '' : String(g('mpLink')?.value || '').trim();
-        if (linkPg && !/^https?:\/\//i.test(linkPg)) { showToast('O link de pagamento precisa começar com http:// ou https://', 'error'); return; }
-        const px = await sb.from('plan_payment_methods').upsert({ plan_id: planId, pix_codigo: pixCodigo, instrucoes: String(g('mpPixInstr')?.value || '').trim(), link_pagamento: linkPg, modo: modoSel });
-        if (px.error) { showToast(opErrMsg(px.error), 'error'); return; }
+        const linkPgA = modoSel === 'mercadopago' ? '' : String(g('mpLinkAnual')?.value || '').trim();
+        if ((linkPg && !/^https?:\/\//i.test(linkPg)) || (linkPgA && !/^https?:\/\//i.test(linkPgA))) { showToast('Os links de pagamento precisam começar com http:// ou https://', 'error'); return; }
+        const px = await sb.from('plan_payment_methods').upsert({ plan_id: planId, pix_codigo: pixCodigo, instrucoes: String(g('mpPixInstr')?.value || '').trim(), link_pagamento: linkPg, link_pagamento_anual: linkPgA, modo: modoSel });
+        if (px.error) {
+          const em = String(px.error.message || '') + ' ' + String(px.error.details || '');
+          showToast(/link_pagamento|modo|schema cache|column/i.test(em) ? 'O plano foi salvo, mas os links não: falta rodar o SQL 14 (wg_14_link_anual.sql) no Supabase.' : opErrMsg(px.error), 'error');
+          return;
+        }
         ui.editingPlanId = null;
         await opDone('Plano salvo!');
       });
@@ -10117,6 +10132,43 @@ ${(() => {
     function semLinkF9() {
       return `<div style="background:var(--amber-100);color:#92400e;border-radius:12px;padding:14px;font-size:13px;">O link de pagamento deste plano ainda não foi configurado. Sua solicitação já foi enviada e o suporte entrará em contato com os dados de pagamento.</div>`;
     }
+
+    function masterBadgeF11(id) {
+      const n = id === 'impulsos' ? (state.boosts || []).filter((b) => b.status === 'pendente').length
+        : id === 'central_ajuda' ? (state.supportTickets || []).filter((t) => t.status !== 'Resolvida').length
+        : id === 'pagamentos' ? (state.solicitacoesPlano || []).filter((r) => r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado').length : 0;
+      return n > 0 ? ` (${n})` : '';
+    }
+    function renderMasterDrawerF11(activeM) {
+      if (!ui.masterMobileMenu) return '';
+      return `<div class="mobile-drawer-overlay" onclick="if(event.target===this){ui.masterMobileMenu=false;renderApp();}">
+        <aside class="mobile-drawer-box">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--slate-200);display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">Painel Master</strong>
+            <button type="button" class="btn btn-outline btn-sm" onclick="ui.masterMobileMenu=false; renderApp();">✕</button>
+          </div>
+          <div style="padding:8px;display:flex;flex-direction:column;gap:2px;">
+            ${MASTER_ABAS.map((t) => `<button type="button" class="nav-side-btn ${activeM === t.id ? 'active' : ''}" onclick="state.masterTab='${escapeHtml(t.id)}'; ui.masterMobileMenu=false; renderApp();">${escapeHtml(t.label + masterBadgeF11(t.id))}</button>`).join('')}
+            <div style="border-top:1px solid var(--slate-200);margin:8px 0;"></div>
+            <button type="button" class="nav-side-btn" onclick="ui.masterMobileMenu=false; state.view='painel'; renderApp();">Painel Empresarial</button>
+            <button type="button" class="nav-side-btn" onclick="ui.masterMobileMenu=false; state.view='home'; renderApp();">Portal Público</button>
+            <button type="button" class="nav-side-btn" onclick="ui.masterMobileMenu=false; logoutSession();">Sair</button>
+          </div>
+        </aside>
+      </div>`;
+    }
+    function togglePassF11(inputId, flag, btn) {
+      ui[flag] = !ui[flag];
+      const el = document.getElementById(inputId);
+      if (el) { el.type = ui[flag] ? 'text' : 'password'; try { el.focus(); const l = el.value.length; el.setSelectionRange(l, l); } catch (e) {} }
+      if (btn) btn.textContent = ui[flag] ? 'Ocultar' : 'Mostrar';
+    }
+    function planoTemAnualF12(pl) {
+      if (!(Number(pl.precoAnual) > 0)) return false;
+      if (pl.modo === 'mercadopago') return true;
+      if (pl.linkPagamentoAnual) return true;
+      return !pl.linkPagamento;
+    }
     function appReturnUrlF9() { return location.origin + location.pathname + '?mp=retorno'; }
     function mpModoChange() {
       const auto = document.getElementById('mpModo')?.value === 'mercadopago';
@@ -10138,8 +10190,9 @@ ${(() => {
         return `<div style="margin-bottom:14px;"><button type="button" id="btnPagarAgora" class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;" onclick="mpIniciarPagamento('${rid}')">💳 Pagar agora</button>
           ${nota('Você paga no Mercado Pago (Pix, cartão ou boleto). Ao terminar, toque em <strong>Voltar ao site</strong>: seu plano é liberado automaticamente.')}</div>`;
       }
-      if (pl.linkPagamento && /^https?:\/\//i.test(pl.linkPagamento)) {
-        return `<div style="margin-bottom:14px;"><a class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;text-align:center;display:block;" href="${escapeHtml(pl.linkPagamento)}" target="_blank" rel="noopener">💳 Pagar agora</a>
+      const linkCiclo = r.ciclo === 'anual' ? pl.linkPagamentoAnual : pl.linkPagamento;
+      if (linkCiclo && /^https?:\/\//i.test(linkCiclo)) {
+        return `<div style="margin-bottom:14px;"><a class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;text-align:center;display:block;" href="${escapeHtml(linkCiclo)}" target="_blank" rel="noopener">💳 Pagar agora</a>
           ${nota('Depois de pagar, volte para cá e toque em <strong>Já fiz o pagamento</strong>.')}</div>`;
       }
       return '';
