@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#2563eb" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -564,7 +564,32 @@
       .store-logo { width: 68px; height: 68px; border-radius: 16px; margin-top: -30px; }
       .store-id-row { gap: 12px; }
     }
-</style>
+
+    /* ===== Acessibilidade ===== */
+    #a11yBtn { position: fixed; right: 14px; bottom: 84px; z-index: 99999; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff;
+      background: #1d4ed8; color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(15,23,42,.35); }
+    #a11yBtn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    #a11yPanel { position: fixed; right: 14px; bottom: 138px; z-index: 99999; width: 270px; max-width: calc(100vw - 28px); background: #fff; color: #0f172a;
+      border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px; box-shadow: 0 12px 32px rgba(15,23,42,.28); display: none; font-family: Inter, Arial, sans-serif; }
+    #a11yPanel.open { display: block; }
+    #a11yPanel h4 { margin: 0 0 10px; font-size: 14px; }
+    #a11yPanel .a11y-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    #a11yPanel button { flex: 1; padding: 9px 8px; border-radius: 10px; border: 1px solid #94a3b8; background: #f8fafc; color: #0f172a; font-weight: 700; font-size: 13px; cursor: pointer; }
+    #a11yPanel button[aria-pressed="true"] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    #a11yPanel .a11y-lvl { text-align: center; font-size: 12px; color: #475569; margin: -2px 0 8px; }
+    @media (max-width: 900px) { #a11yBtn { bottom: 96px; } #a11yPanel { bottom: 150px; } }
+    html.a11y-contrast { --slate-400: #334155; --slate-500: #1e293b; --slate-600: #0f172a; --slate-700: #020617; --slate-200: #64748b; }
+    html.a11y-contrast body { background: #fff; color: #000; }
+    html.a11y-contrast .card { border: 2px solid #0f172a !important; }
+    html.a11y-contrast .input, html.a11y-contrast .select, html.a11y-contrast textarea { border: 2px solid #0f172a !important; color: #000 !important; }
+    html.a11y-contrast .btn-outline { border: 2px solid #0f172a !important; color: #000 !important; }
+    html.a11y-contrast .badge { border: 1px solid currentColor; }
+    html.a11y-contrast a { text-decoration: underline; }
+    html.a11y-contrast :focus-visible { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+    html.a11y-dys body, html.a11y-dys input, html.a11y-dys select, html.a11y-dys textarea, html.a11y-dys button { font-family: 'Atkinson Hyperlegible', 'Inter', Arial, sans-serif !important; }
+    html.a11y-dys #app { letter-spacing: .04em; word-spacing: .14em; line-height: 1.75; }
+      @media (min-width: 1024px) { .item-livre { grid-column: span 2; } }
+  </style>
 </head>
 <body>
   <div id="global-error-banner" class="global-error-banner hidden"></div>
@@ -607,6 +632,7 @@
       { id: 'financeiro', label: 'Financeiro', short: 'Finanças', icon: '💳' },
       { id: 'meu_site', label: 'Meu Site (Link)', short: 'Meu Site', icon: '🔗' },
       { id: 'personalizar_site', label: 'Personalizar Site', short: 'Site', icon: '🎨' },
+      { id: 'impulsionar', label: 'Impulsionar', short: 'Impulsionar', icon: '🚀' },
       { id: 'meu_plano', label: 'Meu Plano', short: 'Plano', icon: '⭐' },
       { id: 'usuarios', label: 'Usuários & Permissões', short: 'Equipe', icon: '🔐' },
       { id: 'configuracoes', label: 'Configurações', short: 'Config', icon: '⚙️' },
@@ -616,6 +642,8 @@
       { id: 'visao_geral', label: 'Visão Geral' },
       { id: 'empresas', label: 'Gestão de Empresas' },
       { id: 'anuncios', label: 'Anúncios patrocinados' },
+      { id: 'impulsos', label: 'Impulsionamentos' },
+      { id: 'avisos', label: 'Avisos' },
       { id: 'central_ajuda', label: 'Central de Ajuda' },
       { id: 'usuarios', label: 'Gestão de Usuários' },
       { id: 'avaliacoes', label: 'Comentários e Avaliações' },
@@ -1048,6 +1076,8 @@ ON CONFLICT (email) DO NOTHING;`;
         telefone: emp.telefone || '',
         endereco: emp.endereco || '',
         horarios: emp.horarios || '',
+        instagram: '',
+        whatsapp: '',
         mostrarDescricaoCard: true,
       };
     }
@@ -2272,7 +2302,7 @@ ON CONFLICT (email) DO NOTHING;`;
       { id: 'agenda', label: 'Agendamentos', tab: 'agenda', hint: 'Agenda e serviços (painel e vitrine)' },
     ];
     // Abas sempre disponíveis ao administrador da empresa, em qualquer modalidade
-    const PLAN_ALWAYS_TABS = ['meu_site', 'meu_plano', 'configuracoes'];
+    const PLAN_ALWAYS_TABS = ['meu_site', 'meu_plano', 'configuracoes', 'impulsionar'];
     // Sugestão ao escolher a modalidade A (o Master pode ajustar livremente)
     const PLAN_SITE_ONLY_DEFAULT = ['produtos', 'personalizar_site'];
 
@@ -2377,7 +2407,7 @@ ON CONFLICT (email) DO NOTHING;`;
         base = ALL_ABAS;
       } else if (state.session.role === 'funcionario' && state.session.funcionarioId) {
         const perms = state.permissoes[state.session.funcionarioId] || {};
-        base = ALL_ABAS.filter((a) => Boolean(perms[a.id]));
+        base = ALL_ABAS.filter((a) => a.id !== 'impulsionar' && Boolean(perms[a.id]));
       } else {
         base = ALL_ABAS.filter((a) => ['dashboard', 'vendas', 'pedidos', 'estoque', 'agenda'].includes(a.id));
       }
@@ -2847,11 +2877,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!ids.length) return { ok: false };
       try {
         const inIds = (t) => sb.from(t).select('*').in('company_id', ids).range(0, 4999);
-        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st] = await Promise.all([
+        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st, ts] = await Promise.all([
           sb.from('companies').select('*').in('id', ids),
           inIds('products'), inIds('company_addons'), inIds('customers'), inIds('orders'), inIds('order_items'), inIds('sales'),
           inIds('stock_movements'), inIds('financial_entries'), inIds('services'), inIds('bookings'), inIds('store_posts'), inIds('reviews'),
-          inIds('site_customizations'),
+          inIds('site_customizations'), inIds('store_time_slots'),
         ]);
         if (cs.error) return { ok: false, error: cs.error.message };
         const own = new Set(ids);
@@ -2868,6 +2898,7 @@ ON CONFLICT (email) DO NOTHING;`;
             permiteEntrega: c.permite_entrega !== false, permiteRetirada: c.permite_retirada !== false, publicaNoPortal: c.publica_no_portal !== false,
             destaquePortal: Boolean(c.destaque_portal), statusAdmin: c.status_admin || 'Ativa', sitePublicado: true,
             divulgarUltimasUnidades: Boolean(c.mostrar_ultimas_unidades), ownerUserId: c.owner_id || null, adicionaisDisponiveis: addonsBy[c.id] || [],
+            agendaNoSite: Boolean(c.agenda_no_site),
           };
           const ex = state.empresas.find((e) => e.id === c.id);
           if (ex) { Object.assign(ex, m); delete ex._pub; } else state.empresas.push(m);
@@ -2908,8 +2939,9 @@ ON CONFLICT (email) DO NOTHING;`;
         state.servicos = dropOwn(state.servicos).concat((sv.data || []).map((s) => ({ id: s.id, companyId: s.company_id, nome: s.nome, descricao: s.descricao || '', preco: Number(s.preco) || 0, duracaoMin: Number(s.duracao_min) || 30, fotoUrl: s.foto_url || '', ativo: s.ativo !== false, _db: true })));
         state.agendamentos = dropOwn(state.agendamentos).concat((bk.data || []).map((b) => ({
           id: b.id, companyId: b.company_id, servicoId: b.service_id || '', servicoNome: b.servico_nome || '', clienteNome: b.cliente_nome || '', clienteTelefone: b.cliente_telefone || '',
-          dataHora: b.data_hora ? dtLocal(b.data_hora).replace(' ', 'T') : '', valor: Number(b.valor) || 0, status: b.status || 'Agendado', _db: true,
+          dataHora: b.data_hora ? dtLocal(b.data_hora).replace(' ', 'T') : '', valor: Number(b.valor) || 0, status: b.status || 'Agendado', observacoes: b.observacoes || '', _db: true,
         })));
+        state.horarios = (state.horarios || []).filter((h) => !own.has(h.companyId)).concat((ts.data || []).map((h) => ({ id: h.id, companyId: h.company_id, dia: Number(h.dia_semana), hora: String(h.hora || '').slice(0, 5) })));
         state.feedPublicacoes = dropOwn(state.feedPublicacoes).concat((po.data || []).map((f) => ({ id: f.id, companyId: f.company_id, titulo: f.titulo || '', texto: f.texto || '', imagemUrl: f.imagem_url || '', data: String(f.created_at || '').slice(0, 10), _db: true })));
         state.avaliacoes = dropOwn(state.avaliacoes).concat((rv.data || []).map((a) => ({ id: a.id, companyId: a.company_id, clienteNome: a.cliente_nome || '', nota: Number(a.nota) || 5, comentario: a.comentario || '', status: a.status || 'Aprovado', denunciado: Boolean(a.denunciado), data: String(a.created_at || '').slice(0, 10), _db: true })));
         (st.data || []).forEach((s) => {
@@ -2936,6 +2968,7 @@ ON CONFLICT (email) DO NOTHING;`;
       await loadCompanyPlanData();
       await loadTeamData();
       await loadMasterData();
+      await loadFase9Data();
     }
 
     function dbErrMsg(err) {
@@ -2957,6 +2990,8 @@ ON CONFLICT (email) DO NOTHING;`;
         ['PRODUTO_INVALIDO', 'Um produto do carrinho não está mais disponível. Atualize a página.'],
         ['PEDIDO_SEM_ITENS', 'O carrinho está vazio.'],
         ['HORARIO_OCUPADO', 'Este horário já foi reservado. Escolha outro.'],
+        ['HORARIO_INVALIDO', 'Este horário não está disponível para agendamento.'],
+        ['AGENDA_DESATIVADA', 'Esta loja não está recebendo agendamentos pelo site.'],
         ['DATA_NO_PASSADO', 'Escolha uma data e hora futuras.'],
         ['SERVICO_INVALIDO', 'Serviço indisponível.'],
         ['DADOS_INVALIDOS', 'Confira os dados informados.'],
@@ -2970,10 +3005,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!sb) return { ok: false };
       try {
         const sel = (t) => sb.from(t).select('*').range(0, 4999);
-        const [cs, ps, ad, sv, po, rv, st, sp, pl] = await Promise.all([
+        const [cs, ps, ad, sv, po, rv, st, sp, pl, hs, bz] = await Promise.all([
           sel('v_public_companies'), sel('v_public_products'), sel('v_public_addons'), sel('v_public_services'),
-          sel('v_public_posts'), sel('v_public_reviews'), sel('v_public_site'), sel('v_public_sponsored_ads'),
+          sel('v_public_posts'), sel('v_public_reviews'), sel('v_public_site'), sel('v_public_ads_all'),
           sb.from('plans').select('*').order('ordem', { ascending: true }),
+          sel('v_public_time_slots'), sel('v_public_busy_slots'),
         ]);
         if (cs.error) { console.warn('loadPublicData', cs.error.message); return { ok: false, error: cs.error.message }; }
         const stale = (arr) => arr.filter((x) => !(x && x._pub));
@@ -3004,6 +3040,7 @@ ON CONFLICT (email) DO NOTHING;`;
             taxaEntrega: Number(c.taxa_entrega) || 0, descontoAtivo: Number(c.desconto_ativo) || 0, permiteEncomenda: Boolean(c.permite_encomenda),
             permiteEntrega: c.permite_entrega !== false, permiteRetirada: c.permite_retirada !== false, publicaNoPortal: c.publica_no_portal !== false,
             destaquePortal: Boolean(c.destaque_portal), statusAdmin: 'Ativa', sitePublicado: true, divulgarUltimasUnidades: true,
+            agendaNoSite: Boolean(c.agenda_no_site),
             adicionaisDisponiveis: addonsBy[c.id] || [], _pub: true,
           };
           const ex = keep.find((e) => e.id === c.id);
@@ -3017,6 +3054,8 @@ ON CONFLICT (email) DO NOTHING;`;
           };
         });
         state.empresas = keep;
+        state.horariosPublicos = (hs.data || []).map((h) => ({ companyId: h.company_id, dia: Number(h.dia_semana), hora: String(h.hora || '').slice(0, 5) }));
+        state.horariosOcupados = (bz.data || []).map((b) => ({ companyId: b.company_id, ts: Date.parse(b.data_hora) })).filter((b) => isFinite(b.ts));
 
         state.produtos = stale(state.produtos).concat((ps.data || []).map((p) => ({
           id: p.id, companyId: p.company_id, codigo: p.codigo || '', nome: p.nome, categoria: p.categoria || 'Geral', descricao: p.descricao || '',
@@ -3044,14 +3083,17 @@ ON CONFLICT (email) DO NOTHING;`;
           if (!emp.logoUrl && cfg.logoUrl) emp.logoUrl = cfg.logoUrl;
           if (!emp.bannerUrl && cfg.bannerUrl) emp.bannerUrl = cfg.bannerUrl;
         });
-        // Anúncios patrocinados (uma linha por loja-alvo)
+        // Anúncios patrocinados: valem para TODOS os visitantes (portal e lojas), com limite de exibições por visitante/dia
+        let spRows = sp.data || [];
+        if (sp.error) { const old = await sel('v_public_sponsored_ads'); spRows = old.data || []; }
         const adMap = {};
-        (sp.data || []).forEach((r) => {
-          const a = adMap[r.id] || (adMap[r.id] = {
+        spRows.forEach((r) => {
+          if (adMap[r.id]) return;
+          adMap[r.id] = {
             id: r.id, titulo: r.titulo || '', imagemUrl: r.imagem_url || '', linkDestino: r.link_destino || '', duracaoSegundos: Number(r.duracao_segundos) || 7,
             anuncianteCompanyId: r.anunciante_company_id, ativo: true, pagamentoStatus: 'Pago', targetCompanyIds: [], _pub: true,
-          });
-          if (!a.targetCompanyIds.includes(r.target_company_id)) a.targetCompanyIds.push(r.target_company_id);
+            maxPortal: r.max_exibicoes_portal == null ? 3 : Number(r.max_exibicoes_portal), maxLojas: r.max_exibicoes_lojas == null ? 3 : Number(r.max_exibicoes_lojas),
+          };
         });
         state.anunciosPatrocinados = stale(state.anunciosPatrocinados).concat(Object.values(adMap));
 
@@ -3629,6 +3671,7 @@ ON CONFLICT (email) DO NOTHING;`;
 
       return `
         ${renderPublicHeader()}
+        ${renderPortalAdBanner()}
         <main style="flex:1;">
           <section class="hero-portal">
             <div class="container">
@@ -3882,7 +3925,9 @@ ON CONFLICT (email) DO NOTHING;`;
       const aberta = r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado';
       const venc = r.vencimento ? r.vencimento.split('-').reverse().join('/') : '';
       let pixBlock = '';
-      if (!pl.pixCodigo) {
+      if (!pl.pixCodigo && (pl.linkPagamento || pl.modo === 'mercadopago')) {
+        pixBlock = '';
+      } else if (!pl.pixCodigo) {
         pixBlock = `<div style="background:var(--amber-100);color:#92400e;border-radius:12px;padding:14px;font-size:13px;">O Pix deste plano ainda não foi configurado. Sua solicitação já foi enviada e o suporte entrará em contato com os dados de pagamento.</div>`;
       } else {
         const v = WGQR.validatePix(pl.pixCodigo);
@@ -3891,8 +3936,7 @@ ON CONFLICT (email) DO NOTHING;`;
         const fixo = v.ok && v.valor !== null;
         const dif = fixo && Math.abs(v.valor - r.valor) > 0.004;
         pixBlock = `
-          <div class="grid-1 grid-2-sm" style="gap:18px;align-items:start;">
-            <div style="display:flex;justify-content:center;">${qr ? `<div id="payQrBox" style="width:240px;max-width:100%;background:#fff;border:1px solid var(--slate-200);border-radius:14px;padding:8px;">${qr}</div>` : '<p style="font-size:13px;color:var(--red-600);">Não foi possível gerar o QR Code. Use o código copia e cola.</p>'}</div>
+          <div style="max-width:560px;">
             <div style="display:flex;flex-direction:column;gap:10px;">
               <label class="label">Pix copia e cola</label>
               <textarea readonly class="textarea" rows="5" style="font-family:monospace;font-size:11px;" onclick="this.select()">${escapeHtml(pl.pixCodigo)}</textarea>
@@ -3916,7 +3960,7 @@ ON CONFLICT (email) DO NOTHING;`;
                   ${aberta ? `<div style="font-size:12px;color:var(--slate-500);">Vencimento: ${escapeHtml(venc)}</div>` : ''}</div>
               </div>
             </div>
-            ${aberta ? `<div class="card" style="padding:22px;">${pixBlock}</div>` : ''}
+            ${aberta ? `<div class="card" style="padding:22px;">${pagarBlockF9(pl, r) || semLinkF9()}${pl.pixInstrucoes ? `<p style="margin:14px 0 0;font-size:13px;color:var(--slate-700);white-space:pre-line;">${escapeHtml(pl.pixInstrucoes)}</p>` : ''}</div>` : ''}
             <div class="card" style="padding:18px;font-size:13px;color:var(--slate-700);">
               ${r.status === 'aguardando_pagamento' ? 'Depois de pagar, toque em <strong>Já fiz o pagamento</strong>. O plano só é liberado quando o Master confirmar o recebimento; até lá você continua com o plano atual.' : ''}
               ${r.status === 'comprovante_enviado' ? `Pagamento informado em ${escapeHtml(r.pagamentoInformadoEm || '')}. Aguarde a conferência do Master.` : ''}
@@ -4000,12 +4044,13 @@ ON CONFLICT (email) DO NOTHING;`;
       const list = (state.anunciosPatrocinados || []).filter((ad) => {
         if (!ad || !ad.ativo) return false;
         if (ad.pagamentoStatus !== 'Pago' && ad.pagamentoStatus !== 'Liberado pelo Master') return false;
-        if (!Array.isArray(ad.targetCompanyIds) || !ad.targetCompanyIds.includes(companyId)) return false;
         if (ad.anuncianteCompanyId === companyId) return false;
         if (ad.dataInicio && today < ad.dataInicio) return false;
         if (ad.dataFim && today > ad.dataFim) return false;
         const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
         if (!anunciante || !isLojaPublicaAtiva(anunciante)) return false;
+        const atual = sponsoredBannerState.companyId === companyId && sponsoredBannerState.adId === ad.id;
+        if (!adCanShow(ad, 'l', atual)) return false;
         return true;
       });
       return list[0] || null;
@@ -4023,6 +4068,7 @@ ON CONFLICT (email) DO NOTHING;`;
       if (sponsoredBannerState.companyId !== emp.id || sponsoredBannerState.adId !== ad.id) {
         const dur = Math.min(10, Math.max(5, Number(ad.duracaoSegundos) || 7));
         sponsoredBannerState = { companyId: emp.id, adId: ad.id, remainingSec: dur, dismissedForVisit: false };
+        adRegisterView(ad.id, 'l');
       }
 
       if (sponsoredBannerState.dismissedForVisit || sponsoredBannerState.remainingSec <= 0) return;
@@ -4332,7 +4378,7 @@ ON CONFLICT (email) DO NOTHING;`;
                       <div style="display:flex;flex-direction:column;gap:12px;">
                         ${servs.map((s) => `
                           <div class="card" style="padding:14px;display:flex;gap:12px;align-items:center;">
-                            <img src="${escapeHtml(s.fotoUrl)}" alt="${escapeHtml(s.nome)}" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />
+                            ${s.fotoUrl ? `<img src="${escapeHtml(s.fotoUrl)}" alt="${escapeHtml(s.nome)}" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />` : `<div style="width:68px;height:68px;border-radius:12px;background:var(--slate-100);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">🛎️</div>`}
                             <div style="flex:1;">
                               <div style="display:flex;justify-content:space-between;gap:8px;">
                                 <strong>${escapeHtml(s.nome)}</strong>
@@ -4345,30 +4391,7 @@ ON CONFLICT (email) DO NOTHING;`;
                       </div>
                     </div>
 
-                    <div class="card" style="padding:20px;">
-                      <h3 style="margin:0 0 12px;font-size:17px;font-weight:800;">Agendar Horário</h3>
-                      <form id="vitrineAgForm" style="display:flex;flex-direction:column;gap:10px;">
-                        <div>
-                          <label class="label">Serviço</label>
-                          <select id="agSrv" class="select">
-                            ${servs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nome)} — ${formatBRL(s.preco)}</option>`).join('')}
-                          </select>
-                        </div>
-                        <div>
-                          <label class="label">Seu nome</label>
-                          <input id="agCli" type="text" class="input" required placeholder="Nome completo" />
-                        </div>
-                        <div>
-                          <label class="label">WhatsApp</label>
-                          <input id="agTel" type="text" class="input" required placeholder="(81) 99999-0000" />
-                        </div>
-                        <div>
-                          <label class="label">Data e hora</label>
-                          <input id="agDt" type="datetime-local" class="input" required value="${todayISO()}T15:00" />
-                        </div>
-                        <button type="submit" class="btn" style="background:${escapeHtml(corB)};color:#fff;width:100%;">Confirmar agendamento</button>
-                      </form>
-                    </div>
+                    ${renderVitrineAgendaCard(emp, servs, corP, corB)}
                   </div>`
                 : ''
             }
@@ -4402,6 +4425,7 @@ ON CONFLICT (email) DO NOTHING;`;
                         <div><strong>Horário:</strong> ${escapeHtml(site.horarios || emp.horarios)}</div>
                         <div><strong>WhatsApp:</strong> ${escapeHtml(site.telefone || emp.telefone)}</div>
                         <div><strong>Endereço:</strong> ${escapeHtml(site.endereco || emp.endereco)}</div>
+                        ${redesBotoesF9(site)}
                       </div>
 
                       <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Acompanhar pedido</div>
@@ -4958,6 +4982,7 @@ ON CONFLICT (email) DO NOTHING;`;
         case 'meu_site': return renderTabMeuSite(emp);
         case 'personalizar_site': return renderTabPersonalizarSite(emp);
         case 'meu_plano': return renderTabMeuPlano(emp);
+        case 'impulsionar': return renderTabImpulsionar(emp);
         case 'usuarios': return renderTabUsuarios(emp);
         case 'configuracoes': return renderTabConfiguracoes(emp);
         default: return renderTabDashboard(emp);
@@ -5015,7 +5040,7 @@ ON CONFLICT (email) DO NOTHING;`;
       `;
     }
 
-    function renderTabDashboard(emp) {
+    function renderTabDashboardBase(emp) {
       const today = todayISO();
       const vendas = state.vendas.filter((v) => v.companyId === emp.id && !vendaEstornada(v));
       const vendasHoje = vendas.filter((v) => String(v.data || '').startsWith(today));
@@ -5114,6 +5139,7 @@ ON CONFLICT (email) DO NOTHING;`;
     function renderTabPedidos(emp) {
       const lista = state.pedidos.filter((p) => p.companyId === emp.id && (ui.pedidoStatusFilter === 'todos' || p.status === ui.pedidoStatusFilter));
       const prods = state.produtos.filter((p) => p.companyId === emp.id && p.status === 'ativo');
+      const servsPed = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false);
 
       return `
         <div style="display:flex;flex-direction:column;gap:16px;">
@@ -5135,9 +5161,7 @@ ON CONFLICT (email) DO NOTHING;`;
             <form id="painelPedForm" class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
               <input id="ppCli" type="text" class="input" required placeholder="Nome do cliente" />
               <input id="ppTel" type="text" class="input" placeholder="Telefone / WhatsApp" />
-              <select id="ppProd" class="select">
-                ${prods.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nome)} (${formatBRL(p.preco)})</option>`).join('')}
-              </select>
+              ${itemInputHtml('pp', prods, servsPed)}
               <div style="display:flex;gap:8px;">
                 <input id="ppQtd" type="number" class="input" min="1" value="1" required style="width:80px;" />
                 <select id="ppPag" class="select">
@@ -5146,6 +5170,7 @@ ON CONFLICT (email) DO NOTHING;`;
                   <option value="Dinheiro">Dinheiro</option>
                 </select>
               </div>
+              <div style="grid-column:1/-1;"><textarea id="ppObs" class="input" rows="2" maxlength="500" style="resize:vertical;" placeholder="Observação do pedido (ex.: sem cebola, entregar à tarde...)"></textarea></div>
               <button type="submit" class="btn btn-primary">Criar Pedido</button>
             </form>
           </div>
@@ -5165,6 +5190,7 @@ ON CONFLICT (email) DO NOTHING;`;
                             <div style="font-weight:800;font-size:16px;">${escapeHtml(ped.clienteNome)} <span style="font-size:11px;color:var(--slate-400);font-weight:600;">#${escapeHtml(ped.numero)}</span></div>
                             <div style="font-size:13px;color:var(--slate-600);margin-top:2px;">${escapeHtml(itensTxt)}</div>
                             ${ped.clienteTelefone ? `<div style="font-size:12px;color:var(--slate-500);margin-top:4px;">📞 ${escapeHtml(ped.clienteTelefone)}</div>` : ''}
+                            ${ped.observacoes ? `<div style="font-size:12px;background:var(--amber-100);color:#92400e;border-radius:8px;padding:6px 8px;margin-top:6px;">📝 Obs.: ${escapeHtml(ped.observacoes)}</div>` : ''}
                             ${ped.modalidade === 'entrega' && ped.enderecoEntrega ? `<div style="font-size:12px;color:var(--blue-700);margin-top:2px;">📍 Entrega: ${escapeHtml(ped.enderecoEntrega)}</div>` : ''}
                           </div>
                           <div style="text-align:right;">
@@ -5208,7 +5234,7 @@ ON CONFLICT (email) DO NOTHING;`;
       `;
     }
 
-    function renderTabProdutos(emp) {
+    function renderTabProdutosBase(emp) {
       const prods = state.produtos.filter((p) => p.companyId === emp.id);
       const slotId = `prod-new-${emp.id}`;
       registerUploadSlot(slotId, {
@@ -5672,6 +5698,7 @@ ON CONFLICT (email) DO NOTHING;`;
     function renderTabVendas(emp) {
       const vendas = state.vendas.filter((v) => v.companyId === emp.id && !vendaEstornada(v));
       const prods = state.produtos.filter((p) => p.companyId === emp.id && p.status === 'ativo');
+      const servsVenda = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false);
       const total = vendas.reduce((s, x) => s + (Number(x.valor) || 0), 0);
 
       return `
@@ -5679,15 +5706,14 @@ ON CONFLICT (email) DO NOTHING;`;
           <div class="card" style="padding:18px;">
             <strong style="display:block;font-size:15px;margin-bottom:10px;">+ Nova Venda Direta (PDV)</strong>
             <form id="novaVendaForm" class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
-              <select id="nvProd" class="select">
-                ${prods.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nome)} (${formatBRL(p.preco)})</option>`).join('')}
-              </select>
+              ${itemInputHtml('nv', prods, servsVenda)}
               <input id="nvQtd" type="number" class="input" min="1" value="1" required />
               <select id="nvPag" class="select">
                 <option value="Pix">Pix</option>
                 <option value="Cartão">Cartão</option>
                 <option value="Dinheiro">Dinheiro</option>
               </select>
+              <div style="grid-column:1/-1;"><textarea id="nvObs" class="input" rows="2" maxlength="500" style="resize:vertical;" placeholder="Observação da venda (opcional)"></textarea></div>
               <button type="submit" class="btn btn-primary">Registrar Venda</button>
             </form>
           </div>
@@ -5699,12 +5725,13 @@ ON CONFLICT (email) DO NOTHING;`;
             </div>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>Data</th><th>Descrição</th><th>Pagamento</th><th>Valor</th></tr></thead>
+                <thead><tr><th>Data</th><th>Descrição</th><th>Observação</th><th>Pagamento</th><th>Valor</th></tr></thead>
                 <tbody>
                   ${vendas.map((v) => `
                     <tr>
                       <td style="font-size:12px;color:var(--slate-500);">${escapeHtml(v.data)}</td>
                       <td>${escapeHtml(v.descricao)}</td>
+                      <td style="font-size:12px;color:var(--slate-500);">${escapeHtml(((state.pedidos.find((p) => p.id === v.pedidoId) || {}).observacoes) || '')}</td>
                       <td>${escapeHtml(v.formaPagamento)}</td>
                       <td><strong style="color:var(--green-600);">${formatBRL(v.valor)}</strong></td>
                     </tr>
@@ -5749,7 +5776,7 @@ ON CONFLICT (email) DO NOTHING;`;
       `;
     }
 
-    function renderTabAgenda(emp) {
+    function renderTabAgendaAntigo(emp) {
       const ags = state.agendamentos.filter((a) => a.companyId === emp.id);
       const servs = state.servicos.filter((s) => s.companyId === emp.id);
       return `
@@ -5918,6 +5945,12 @@ ON CONFLICT (email) DO NOTHING;`;
                 </div>
               </div>
 
+              <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+                <strong style="font-size:14px;">Redes sociais &amp; contato</strong>
+                <div><label class="label">Instagram (link ou @usuário)</label><input type="text" class="input" maxlength="200" placeholder="@minhaloja ou https://instagram.com/minhaloja" value="${escapeHtml(d.instagram || '')}" onchange="updDraft('${escapeHtml(emp.id)}','instagram',this.value.trim())" /></div>
+                <div><label class="label">WhatsApp (número com DDD ou link)</label><input type="text" class="input" maxlength="200" placeholder="(11) 98888-7777 ou https://wa.me/..." value="${escapeHtml(d.whatsapp || '')}" onchange="updDraft('${escapeHtml(emp.id)}','whatsapp',this.value.trim())" /></div>
+                <p style="margin:0;font-size:11px;color:var(--slate-500);">Aparecem como botões no site da sua loja depois de publicar.</p>
+              </div>
               <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px;">
                 <strong style="font-size:14px;">Imagens da Loja</strong>
                 ${renderImageUploadField(logoSlot, 'Logomarca da empresa', 'logomarca')}
@@ -6400,7 +6433,7 @@ ON CONFLICT (email) DO NOTHING;`;
                 sel && activePlanAllows('permissoes')
                   ? `<strong style="display:block;font-size:15px;margin-bottom:10px;">Permissões — ${escapeHtml(sel.nome)}</strong>
                      <div class="grid-1 grid-2-sm" style="gap:8px;">
-                       ${ALL_ABAS.map((a) => `
+                       ${ALL_ABAS.filter((a) => a.id !== 'impulsionar').map((a) => `
                          <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--slate-200);border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;">
                            <span>${escapeHtml(a.label)}</span>
                            <input type="checkbox" ${perms[a.id] ? 'checked' : ''} onchange="setFuncionarioPermissao('${escapeHtml(sel.id)}','${escapeHtml(a.id)}',this.checked)" />
@@ -6675,7 +6708,7 @@ ON CONFLICT (email) DO NOTHING;`;
     // Calculadas a partir dos dados atuais (não dependem de tabela nova). Só o "lida/não lida" é guardado, por usuário, neste navegador.
     // Cada notificação respeita o perfil e as abas liberadas para o usuário.
     // =========================================================================
-    function getNotificacoes() {
+    function getNotificacoesBase() {
       if (!state.session || !state.session.userId) return [];
       const out = [];
       const add = (id, nivel, icon, titulo, texto, alvo) => out.push({ id, nivel, icon, titulo, texto, alvo });
@@ -6798,7 +6831,7 @@ ON CONFLICT (email) DO NOTHING;`;
             <button type="button" onclick="abrirNotificacao('${escapeHtml(n.id)}')" style="display:flex;gap:10px;width:100%;text-align:left;padding:12px 16px;border:0;border-bottom:1px solid var(--slate-100);background:${lidas[n.id] ? '#fff' : 'var(--blue-50)'};cursor:pointer;">
               <span style="font-size:18px;">${n.icon}</span>
               <span style="flex:1;"><strong style="display:block;font-size:13px;${lidas[n.id] ? 'font-weight:600;' : ''}">${escapeHtml(n.titulo)} ${lidas[n.id] ? '' : `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${cor[n.nivel]};"></span>`}</strong>
-              <span style="font-size:12px;color:var(--slate-600);">${escapeHtml(n.texto)}</span></span>
+              <span style="font-size:12px;color:var(--slate-600);">${escapeHtml(n.texto)}</span>${n.imagem ? `<img src="${escapeHtml(n.imagem)}" alt="" style="display:block;max-width:100%;max-height:140px;border-radius:8px;margin-top:6px;object-fit:cover;" />` : ''}</span>
             </button>`).join('')}
         </div></div>`;
     }
@@ -6839,7 +6872,8 @@ ON CONFLICT (email) DO NOTHING;`;
           <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px;border-bottom:1px solid var(--slate-200);">
             ${MASTER_ABAS.map((tab) => {
               const pagPend = (state.solicitacoesPlano || []).filter((r) => r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado').length;
-              const badge = tab.id === 'central_ajuda' && ticketsPendentes > 0 ? ` (${ticketsPendentes})` : tab.id === 'pagamentos' && pagPend > 0 ? ` (${pagPend})` : '';
+              const impPend = (state.boosts || []).filter((b) => b.status === 'pendente').length;
+              const badge = tab.id === 'impulsos' && impPend > 0 ? ` (${impPend})` : tab.id === 'central_ajuda' && ticketsPendentes > 0 ? ` (${ticketsPendentes})` : tab.id === 'pagamentos' && pagPend > 0 ? ` (${pagPend})` : '';
               return `<button type="button" class="btn btn-sm ${activeM === tab.id ? 'btn-primary' : 'btn-outline'}" onclick="state.masterTab='${escapeHtml(tab.id)}'; renderApp();">${escapeHtml(tab.label + badge)}</button>`;
             }).join('')}
           </div>
@@ -6856,6 +6890,10 @@ ON CONFLICT (email) DO NOTHING;`;
               ? renderMasterEmpresasTab()
               : activeM === 'anuncios'
               ? renderMasterAnunciosTab()
+              : activeM === 'impulsos'
+              ? renderMasterImpulsosTab()
+              : activeM === 'avisos'
+              ? renderMasterAvisosTab()
               : activeM === 'central_ajuda'
               ? renderMasterCentralAjuda()
               : activeM === 'usuarios'
@@ -7278,16 +7316,23 @@ ${(() => {
               </div>
 
               <div style="border-top:1px solid var(--slate-100);padding-top:12px;">
-                <strong style="font-size:14px;">Pagamento por Pix deste plano</strong>
-                <p style="margin:4px 0 10px;font-size:11px;color:var(--slate-500);">Cada plano tem o seu próprio Pix. O mesmo código vale para todas as empresas que contratarem este plano. O QR Code é sempre gerado a partir do código informado — para trocar o QR, altere o código.</p>
-                <div class="grid-1 grid-2-sm" style="gap:14px;align-items:start;">
-                  <div style="display:flex;flex-direction:column;gap:10px;">
-                    <div><label class="label">Código Pix copia e cola</label>
-                      <textarea id="mpPix" class="textarea" rows="6" style="font-family:monospace;font-size:11px;" oninput="updatePlanPixPreview()" placeholder="Cole aqui o código copia e cola completo do Pix (começa com 000201...)">${escapeHtml(editPlan ? editPlan.pixCodigo || '' : '')}</textarea></div>
-                    <div><label class="label">Instruções de pagamento</label>
-                      <textarea id="mpPixInstr" class="textarea" rows="3" placeholder="Ex.: Pague pelo app do seu banco e envie o comprovante ao suporte. A liberação acontece após a confirmação manual.">${escapeHtml(editPlan ? editPlan.pixInstrucoes || '' : '')}</textarea></div>
+                <strong style="font-size:14px;">Pagamento deste plano</strong>
+                <p style="margin:4px 0 10px;font-size:11px;color:var(--slate-500);">O cliente vê um botão "Pagar agora" que abre o link abaixo (ex.: https://mpago.la/2QfjgQ4). O mesmo link vale para todas as empresas que contratarem este plano.</p>
+                <div style="display:flex;flex-direction:column;gap:10px;max-width:560px;">
+                  <div><label class="label">Como o cliente paga</label>
+                    <select id="mpModo" class="select" onchange="mpModoChange()">
+                      <option value="manual" ${editPlan && editPlan.modo === 'mercadopago' ? '' : 'selected'}>Link de pagamento (você confirma o recebimento)</option>
+                      <option value="mercadopago" ${editPlan && editPlan.modo === 'mercadopago' ? 'selected' : ''}>Mercado Pago automático (libera o plano sozinho)</option>
+                    </select></div>
+                  <div id="mpLinkBox" style="${editPlan && editPlan.modo === 'mercadopago' ? 'display:none;' : ''}">
+                    <label class="label">Link de pagamento (botão "Pagar agora")</label>
+                    <input id="mpLink" type="url" class="input" maxlength="500" placeholder="https://mpago.la/..." value="${escapeHtml(editPlan ? editPlan.linkPagamento || '' : '')}" />
+                    <div style="margin-top:8px;font-size:11px;color:var(--slate-600);">Link de retorno (use na página de pagamento como "voltar ao site"):
+                      <input class="input" readonly onclick="this.select()" style="margin-top:4px;font-size:11px;" value="${escapeHtml(appReturnUrlF9())}" /></div>
                   </div>
-                  <div><label class="label">QR Code Pix</label><div id="mpPixPreview"></div></div>
+                  <div id="mpAutoBox" style="font-size:12px;color:var(--slate-700);background:var(--slate-50);border-radius:10px;padding:8px 10px;${editPlan && editPlan.modo === 'mercadopago' ? '' : 'display:none;'}">O sistema cria o pagamento no Mercado Pago, o cliente paga e toca em "Voltar ao site": o plano é liberado automaticamente depois que o pagamento é conferido. Exige as funções <strong>mp-checkout</strong>, <strong>mp-webhook</strong> e <strong>mp-verify</strong> e o segredo <strong>MP_ACCESS_TOKEN</strong>.</div>
+                  <div><label class="label">Instruções para o cliente (opcional)</label>
+                    <textarea id="mpPixInstr" class="textarea" rows="2" placeholder="Ex.: Depois de pagar, volte ao site e toque em &quot;Já fiz o pagamento&quot;.">${escapeHtml(editPlan ? editPlan.pixInstrucoes || '' : '')}</textarea></div>
                 </div>
               </div>`;
             })()}
@@ -7307,7 +7352,7 @@ ${(() => {
                   <div style="font-size:17px;font-weight:800;">${formatBRL(pl.precoMensal)}/mês • ${formatBRL(pl.precoAnual)}/ano</div>
                   ${(() => { const c = getPlanConfig(pl); const n = PLAN_FEATURES.filter((f) => c.features[f.id]).length; return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
                     <span class="badge badge-blue">${escapeHtml(PLAN_MODALIDADES[c.modalidade])}</span>
-                    <span class="badge ${pl.pixCodigo ? 'badge-green' : 'badge-amber'}">${pl.pixCodigo ? 'Pix configurado' : 'Pix pendente'}</span>
+                    <span class="badge ${pl.linkPagamento || pl.modo === 'mercadopago' ? 'badge-green' : 'badge-amber'}">${pl.modo === 'mercadopago' ? 'Mercado Pago automático' : pl.linkPagamento ? 'Link de pagamento' : 'Link pendente'}</span>
                     <span class="badge badge-slate">${n}/${PLAN_FEATURES.length} recursos</span>
                   </div>`; })()}
                 </div>
@@ -7327,7 +7372,7 @@ ${(() => {
     // se o envio falhar, nada é salvo e os campos preenchidos continuam na tela. Anúncios existentes são preservados.
     function getAdDraft() {
       if (!ui.adDraft) {
-        ui.adDraft = { anunciante: '', titulo: '', duracao: 7, link: '', inicio: todayISO(), fim: addDaysISO(todayISO(), 15), pagamento: 'Pendente', ativo: true, targets: [], imgUrl: '', file: null, existingImg: '', error: '', saving: false };
+        ui.adDraft = { anunciante: '', titulo: '', duracao: 7, link: '', inicio: todayISO(), fim: addDaysISO(todayISO(), 15), pagamento: 'Pendente', ativo: true, targets: [], maxPortal: 3, maxLojas: 3, imgUrl: '', file: null, existingImg: '', error: '', saving: false };
       }
       return ui.adDraft;
     }
@@ -7347,7 +7392,7 @@ ${(() => {
       ui.adDraft = {
         anunciante: ad.anuncianteCompanyId, titulo: ad.titulo || '', duracao: ad.duracaoSegundos || 7, link: ad.linkDestino || '',
         inicio: ad.dataInicio || todayISO(), fim: ad.dataFim || addDaysISO(todayISO(), 15), pagamento: ad.pagamentoStatus || 'Pendente',
-        ativo: ad.ativo !== false, targets: Array.isArray(ad.targetCompanyIds) ? ad.targetCompanyIds.slice() : [],
+        ativo: ad.ativo !== false, targets: Array.isArray(ad.targetCompanyIds) ? ad.targetCompanyIds.slice() : [], maxPortal: ad.maxPortal == null ? 3 : ad.maxPortal, maxLojas: ad.maxLojas == null ? 3 : ad.maxLojas,
         imgUrl: '', file: null, existingImg: ad.imagemUrl || '', error: '', saving: false,
       };
       renderApp();
@@ -7471,10 +7516,12 @@ ${(() => {
                 <div><label class="label">Pagamento</label><select id="adPagamento" class="select" onchange="getAdDraft().pagamento=this.value">${['Pendente', 'Pago', 'Liberado pelo Master'].map((st) => `<option value="${escapeHtml(st)}" ${d.pagamento === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}</select></div>
               </div>
               <div>
-                <label class="label">Lojas alvo</label>
-                <div class="grid-1 grid-2-sm grid-3-lg" style="gap:8px;">
-                  ${state.empresas.filter((e) => e.id !== d.anunciante).map((e) => `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--slate-200);border-radius:10px;font-size:12px;"><input type="checkbox" name="adTargetStore" value="${escapeHtml(e.id)}" ${d.targets.includes(e.id) ? 'checked' : ''} onchange="adToggleTarget('${escapeHtml(e.id)}', this.checked)" /><span>${escapeHtml(e.nome)} (${escapeHtml(e.codigoExclusivo)})</span></label>`).join('')}
+                <label class="label">Limite de exibições por visitante, por dia</label>
+                <div class="grid-1 grid-2-sm" style="gap:10px;">
+                  <div><label class="label" style="font-weight:600;">No portal (página inicial)</label><input id="adMaxPortal" type="number" min="0" max="100" class="input" required value="${escapeHtml(d.maxPortal == null ? 3 : d.maxPortal)}" oninput="getAdDraft().maxPortal=this.value" /></div>
+                  <div><label class="label" style="font-weight:600;">Nas lojas</label><input id="adMaxLojas" type="number" min="0" max="100" class="input" required value="${escapeHtml(d.maxLojas == null ? 3 : d.maxLojas)}" oninput="getAdDraft().maxLojas=this.value" /></div>
                 </div>
+                <p style="margin:6px 0 0;font-size:12px;color:var(--slate-500);">O anúncio aparece para todos os visitantes (com ou sem cadastro), no portal e em todas as lojas. Depois de atingir o limite no dia, o visitante deixa de ver este anúncio naquele local. Use 0 para não exibir no local.</p>
               </div>
               <div style="display:flex;align-items:center;gap:14px;">
                 <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="adAtivo" type="checkbox" ${d.ativo ? 'checked' : ''} onchange="getAdDraft().ativo=this.checked" /> Anúncio ativo</label>
@@ -7494,7 +7541,7 @@ ${(() => {
               <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
                 ${ad.imagemUrl ? `<img src="${escapeHtml(ad.imagemUrl)}" alt="" style="width:100%;max-height:110px;object-fit:cover;border-radius:10px;" />` : ''}
                 <strong>${escapeHtml(ad.titulo)}</strong>
-                <div style="font-size:12px;color:var(--slate-500);">Anunciante: ${escapeHtml(nomeEmp(ad.anuncianteCompanyId))} • ${(ad.targetCompanyIds || []).length} loja(s) alvo • ${escapeHtml(fmtDataBR(ad.dataInicio))} a ${escapeHtml(fmtDataBR(ad.dataFim))} • ${escapeHtml(String(ad.duracaoSegundos || 7))}s</div>
+                <div style="font-size:12px;color:var(--slate-500);">Anunciante: ${escapeHtml(nomeEmp(ad.anuncianteCompanyId))} • Portal: ${ad.maxPortal == null ? 3 : ad.maxPortal}/dia • Lojas: ${ad.maxLojas == null ? 3 : ad.maxLojas}/dia • ${escapeHtml(fmtDataBR(ad.dataInicio))} a ${escapeHtml(fmtDataBR(ad.dataFim))} • ${escapeHtml(String(ad.duracaoSegundos || 7))}s</div>
                 <div style="font-size:12px;color:var(--slate-500);">Status: ${ad.ativo ? 'Ativo' : 'Inativo'} • ${escapeHtml(ad.pagamentoStatus)}</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" onclick="iniciarEdicaoAnuncio('${escapeHtml(ad.id)}')">Editar</button><button type="button" class="btn btn-outline btn-sm" onclick="masterToggleAnuncio('${escapeHtml(ad.id)}')">${ad.ativo ? 'Desativar' : 'Ativar'}</button></div>
               </div>
@@ -8480,6 +8527,7 @@ ${(() => {
         app.innerHTML = renderAjudaView();
       } else {
         app.innerHTML = renderHomeView();
+        startPortalAdTimer();
       }
 
       attachFormHandlers();
@@ -8791,6 +8839,7 @@ ${(() => {
         limitePedidosMes: Number(p.limite_pedidos_mes) || 0, modalidade: p.modalidade || 'site_painel', funcionalidades: p.funcionalidades || {},
         ativo: p.ativo !== false, recursos: Array.isArray(p.recursos) ? p.recursos : [], ordem: p.ordem,
         pixCodigo: (ppm && ppm.pix_codigo) || '', pixInstrucoes: (ppm && ppm.instrucoes) || '',
+        linkPagamento: (ppm && ppm.link_pagamento) || '', modo: (ppm && ppm.modo) || 'manual',
       };
     }
 
@@ -8834,7 +8883,7 @@ ${(() => {
         if (!rq.error) state.solicitacoesPlano = (rq.data || []).map(mapReqRow);
         if (!pm.error) (pm.data || []).forEach((x) => {
           const pl = state.planos.find((p) => p.id === x.plan_id);
-          if (pl) { pl.pixCodigo = x.pix_codigo || ''; pl.pixInstrucoes = x.instrucoes || ''; }
+          if (pl) { pl.pixCodigo = x.pix_codigo || ''; pl.pixInstrucoes = x.instrucoes || ''; pl.linkPagamento = x.link_pagamento || ''; pl.modo = x.modo || 'manual'; }
         });
       } catch (e) { console.warn('loadCompanyPlanData', e); }
     }
@@ -8869,6 +8918,7 @@ ${(() => {
           id: a.id, anuncianteCompanyId: a.anunciante_company_id, titulo: a.titulo, imagemUrl: a.imagem_url || '', imagemStoragePath: a.imagem_path || '', linkDestino: a.link_destino || '',
           duracaoSegundos: Number(a.duracao_segundos) || 7, dataInicio: a.data_inicio, dataFim: a.data_fim, pagamentoStatus: a.pagamento_status, ativo: a.ativo !== false,
           targetCompanyIds: tgBy[a.id] || [],
+          maxPortal: a.max_exibicoes_portal == null ? 3 : Number(a.max_exibicoes_portal), maxLojas: a.max_exibicoes_lojas == null ? 3 : Number(a.max_exibicoes_lojas),
         }));
         state.avaliacoes = (rv.data || []).map((a) => ({ id: a.id, companyId: a.company_id, clienteNome: a.cliente_nome || '', nota: Number(a.nota) || 5, comentario: a.comentario || '', status: a.status || 'Aprovado', denunciado: Boolean(a.denunciado), data: String(a.created_at || '').slice(0, 10) }));
         (st.data || []).forEach((s) => {
@@ -9013,8 +9063,9 @@ ${(() => {
       const titulo = String(d.titulo || '').trim();
       const duracao = Math.min(10, Math.max(5, Number(d.duracao) || 7));
       const link = String(d.link || '').trim();
-      const targets = d.targets.filter((id) => id !== d.anunciante);
-      if (!d.anunciante || targets.length === 0) { showToast('Selecione o anunciante e pelo menos 1 loja alvo (diferente do anunciante).', 'error'); return; }
+      const maxPortal = Math.min(100, Math.max(0, Math.round(Number(d.maxPortal == null ? 3 : d.maxPortal)) || 0));
+      const maxLojas = Math.min(100, Math.max(0, Math.round(Number(d.maxLojas == null ? 3 : d.maxLojas)) || 0));
+      if (!d.anunciante) { showToast('Selecione o anunciante.', 'error'); return; }
       if (!titulo) { showToast('Informe o título.', 'error'); return; }
       if (!d.inicio || !d.fim || d.fim < d.inicio) { showToast('A data de fim deve ser igual ou posterior à data de início.', 'error'); return; }
       if (link && !/^https?:\/\//i.test(link) && !link.startsWith('#/loja/')) { showToast('Link inválido: use https://... ou #/loja/CODIGO.', 'error'); return; }
@@ -9028,20 +9079,17 @@ ${(() => {
       const semBanner = !imagemUrl;
       if (semBanner) imagemUrl = generateSVGDataUri('#1e3a8a', '#ffffff', titulo, 960, 240);
       const sb = getSupabaseClient();
-      const row = { anunciante_company_id: d.anunciante, titulo, imagem_url: imagemUrl, link_destino: link, duracao_segundos: duracao, data_inicio: d.inicio, data_fim: d.fim, pagamento_status: d.pagamento, ativo: d.ativo !== false };
+      const row = { anunciante_company_id: d.anunciante, titulo, imagem_url: imagemUrl, link_destino: link, duracao_segundos: duracao, data_inicio: d.inicio, data_fim: d.fim, pagamento_status: d.pagamento, ativo: d.ativo !== false, max_exibicoes_portal: maxPortal, max_exibicoes_lojas: maxLojas };
       if (imagemPath) row.imagem_path = imagemPath;
       let adId = ui.editingAdId;
       if (adId) {
         const u = await sb.from('sponsored_ads').update(row).eq('id', adId);
         if (u.error) { showToast(opErrMsg(u.error), 'error'); return; }
-        await sb.from('sponsored_ad_targets').delete().eq('ad_id', adId);
       } else {
         const i = await sb.from('sponsored_ads').insert(row).select('id').single();
         if (i.error || !i.data) { showToast(opErrMsg(i.error), 'error'); return; }
         adId = i.data.id;
       }
-      const t = await sb.from('sponsored_ad_targets').insert(targets.map((cid) => ({ ad_id: adId, company_id: cid })));
-      if (t.error) { showToast(opErrMsg(t.error), 'error'); return; }
       descartarRascunhoAnuncio();
       await opDone(semBanner ? 'Anúncio salvo com banner automático (nenhuma imagem enviada).' : 'Anúncio patrocinado salvo!');
     }
@@ -9125,7 +9173,10 @@ ${(() => {
           if (i.error || !i.data) { showToast(opErrMsg(i.error), 'error'); return; }
           planId = i.data.id;
         }
-        const px = await sb.from('plan_payment_methods').upsert({ plan_id: planId, pix_codigo: pixCodigo, instrucoes: String(g('mpPixInstr')?.value || '').trim() });
+        const modoSel = g('mpModo')?.value === 'mercadopago' ? 'mercadopago' : 'manual';
+        const linkPg = modoSel === 'mercadopago' ? '' : String(g('mpLink')?.value || '').trim();
+        if (linkPg && !/^https?:\/\//i.test(linkPg)) { showToast('O link de pagamento precisa começar com http:// ou https://', 'error'); return; }
+        const px = await sb.from('plan_payment_methods').upsert({ plan_id: planId, pix_codigo: pixCodigo, instrucoes: String(g('mpPixInstr')?.value || '').trim(), link_pagamento: linkPg, modo: modoSel });
         if (px.error) { showToast(opErrMsg(px.error), 'error'); return; }
         ui.editingPlanId = null;
         await opDone('Plano salvo!');
@@ -9301,6 +9352,7 @@ ${(() => {
       attachFormHandlersBase();
       attachFormHandlers3b();
       attachFormHandlers4();
+      attachFormHandlers7();
       rebindForm('novoFuncForm', async () => { await criarFuncionarioSeguro(); });
       rebindForm('masterAccountForm', async () => {
         if (!isPlatformOwner()) return;
@@ -9316,6 +9368,833 @@ ${(() => {
       syncRouteFromHash();
       renderApp();
     });
+
+
+    // =========================================================================
+    // FASE 7 — Serviços em Produtos, observações, agenda com horários fixos, anúncios globais, acessibilidade
+    // =========================================================================
+    const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+    function itemSelectOptions(prods, servs) {
+      const g1 = prods.length ? `<optgroup label="Produtos">${prods.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nome)} (${formatBRL(p.preco)})</option>`).join('')}</optgroup>` : '';
+      const g2 = servs.length ? `<optgroup label="Serviços">${servs.map((s) => `<option value="srv:${escapeHtml(s.id)}">${escapeHtml(s.nome)} (${formatBRL(s.preco)})</option>`).join('')}</optgroup>` : '';
+      return g1 + g2;
+    }
+    // Campo livre: o atendente digita (ou escolhe sugestão do catálogo) e informa o preço quando o item não está no catálogo.
+    function catalogoAtivo() {
+      const emp = getActiveCompany(); if (!emp) return [];
+      const ps = state.produtos.filter((p) => p.companyId === emp.id && p.status === 'ativo').map((p) => ({ tipo: 'produto', id: p.id, nome: p.nome, preco: Number(p.preco) || 0 }));
+      const ss = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false).map((s) => ({ tipo: 'servico', id: s.id, nome: s.nome, preco: Number(s.preco) || 0 }));
+      return ps.concat(ss);
+    }
+    function itemInputHtml(prefix, prods, servs) {
+      const cat = prods.map((p) => ({ nome: p.nome, preco: p.preco, r: 'Produto' })).concat(servs.map((s) => ({ nome: s.nome, preco: s.preco, r: 'Serviço' })));
+      return `<div class="item-livre" style="display:flex;gap:8px;">
+        <input id="${prefix}Prod" class="input" list="${prefix}List" required maxlength="120" autocomplete="off" placeholder="Digite ou escolha produto/serviço" aria-label="Produto ou serviço" style="flex:2;min-width:0;" oninput="itemAutoPreco('${prefix}')" />
+        <datalist id="${prefix}List">${cat.map((c) => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.r)} • ${escapeHtml(formatBRL(c.preco))}</option>`).join('')}</datalist>
+        <input id="${prefix}Preco" type="number" step="0.01" min="0" class="input" placeholder="Preço (R$)" aria-label="Preço" style="flex:1;min-width:92px;" />
+      </div>`;
+    }
+    function itemAcharCatalogo(nome) {
+      const n = String(nome || '').trim().toLowerCase();
+      return n ? catalogoAtivo().find((c) => c.nome.trim().toLowerCase() === n) : null;
+    }
+    function itemAutoPreco(prefix) {
+      const m = itemAcharCatalogo(document.getElementById(prefix + 'Prod')?.value);
+      const pr = document.getElementById(prefix + 'Preco');
+      if (m && pr) pr.value = String(m.preco);
+    }
+    function itemFromInput(prefix) {
+      const nome = String(document.getElementById(prefix + 'Prod')?.value || '').trim();
+      const precoTxt = String(document.getElementById(prefix + 'Preco')?.value || '').trim();
+      if (!nome) { showToast('Digite o produto ou serviço.', 'error'); return null; }
+      const m = itemAcharCatalogo(nome);
+      const preco = precoTxt === '' ? null : Number(precoTxt);
+      if (preco !== null && (!isFinite(preco) || preco < 0)) { showToast('Preço inválido.', 'error'); return null; }
+      if (m && (preco === null || Math.abs(preco - m.preco) < 0.005)) return m.tipo === 'servico' ? { servico_id: m.id } : { produto_id: m.id };
+      if (preco === null) { showToast('Informe o preço do item digitado.', 'error'); return null; }
+      return { nome_livre: nome.slice(0, 120), preco: Math.round(preco * 100) / 100 };
+    }
+    function itemFromSelect(value, qtd) {
+      const v = String(value || '');
+      if (v.startsWith('srv:')) return { servico_id: v.slice(4), quantidade: qtd };
+      return { produto_id: v, quantidade: qtd };
+    }
+
+    // ---- aba Produtos | Serviços ----
+    function renderTabProdutos(emp) {
+      const sub = ui.prodSubtab === 'servicos' ? 'servicos' : 'produtos';
+      const nServ = state.servicos.filter((s) => s.companyId === emp.id).length;
+      const bar = `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm ${sub === 'produtos' ? 'btn-primary' : 'btn-outline'}" onclick="ui.prodSubtab='produtos'; renderApp();">📦 Produtos</button>
+        <button type="button" class="btn btn-sm ${sub === 'servicos' ? 'btn-primary' : 'btn-outline'}" onclick="ui.prodSubtab='servicos'; renderApp();">🛎️ Serviços (${nServ})</button>
+      </div>`;
+      return `<div style="display:flex;flex-direction:column;gap:14px;">${bar}${sub === 'produtos' ? renderTabProdutosBase(emp) : renderServicosPanel(emp)}</div>`;
+    }
+
+    function renderServicosPanel(emp) {
+      const servs = state.servicos.filter((s) => s.companyId === emp.id);
+      const ed = ui.editServId ? servs.find((s) => s.id === ui.editServId) : null;
+      const dv = ed || {};
+      return `
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div>
+            <h1 style="margin:0;font-size:24px;font-weight:800;">Serviços</h1>
+            <p style="margin:2px 0 0;font-size:13px;color:var(--slate-500);">Os serviços aparecem no site da loja, na venda, no pedido e no agendamento.</p>
+          </div>
+          <div class="card" style="padding:18px;">
+            <strong style="display:block;font-size:15px;margin-bottom:12px;">${ed ? 'Editar serviço' : '+ Cadastrar Novo Serviço'}</strong>
+            <form id="novoServForm" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-1 grid-2-sm grid-3-lg" style="gap:10px;">
+                <div><label class="label">Nome do serviço</label><input id="svNome" type="text" class="input" required maxlength="120" placeholder="Ex: Corte de cabelo" value="${escapeHtml(dv.nome || '')}" /></div>
+                <div><label class="label">Preço (R$)</label><input id="svPreco" type="number" step="0.01" min="0" class="input" required placeholder="0,00" value="${escapeHtml(dv.preco != null ? dv.preco : '')}" /></div>
+                <div><label class="label">Duração (minutos)</label><input id="svDur" type="number" min="5" step="5" class="input" required value="${escapeHtml(dv.duracaoMin || 30)}" /></div>
+              </div>
+              <div><label class="label">Descrição (opcional)</label><input id="svDesc" type="text" class="input" maxlength="300" placeholder="Detalhes do serviço para o site..." value="${escapeHtml(dv.descricao || '')}" /></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">${ed ? 'Salvar alterações' : 'Salvar serviço'}</button>
+                ${ed ? '<button type="button" class="btn btn-outline" onclick="ui.editServId=null; renderApp();">Cancelar edição</button>' : ''}
+              </div>
+            </form>
+          </div>
+          <div class="grid-1 grid-2-sm grid-3-lg">
+            ${servs.length === 0 ? `<div class="card" style="padding:22px;color:var(--slate-500);grid-column:1/-1;">Nenhum serviço cadastrado ainda.</div>` : servs.map((s) => `
+              <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+                <div>
+                  <strong style="display:block;font-size:14px;">${escapeHtml(s.nome)}</strong>
+                  <div style="font-size:15px;font-weight:800;color:var(--blue-600);margin-top:2px;">${formatBRL(s.preco)} <span style="font-size:11px;font-weight:600;color:var(--slate-500);">• ${escapeHtml(s.duracaoMin || 30)} min</span></div>
+                  ${s.descricao ? `<div style="font-size:12px;color:var(--slate-500);margin-top:4px;">${escapeHtml(s.descricao)}</div>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid var(--slate-100);">
+                  ${s.ativo === false ? '<span class="badge badge-red">Inativo</span>' : ''}
+                  <button type="button" class="btn btn-outline btn-sm" onclick="ui.editServId='${escapeHtml(s.id)}'; renderApp();">Editar</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="alternarServico('${escapeHtml(s.id)}')">${s.ativo === false ? 'Ativar' : 'Desativar'}</button>
+                  ${ui.delServId === s.id
+                    ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="excluirServico('${escapeHtml(s.id)}')">Confirmar exclusão</button><button type="button" class="btn btn-outline btn-sm" onclick="ui.delServId=null; renderApp();">Não</button>`
+                    : `<button type="button" class="btn btn-danger-soft btn-sm" onclick="ui.delServId='${escapeHtml(s.id)}'; renderApp();">Excluir</button>`}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function servicoPodeEditar() { return canAccessTab('produtos') || canAccessTab('agenda'); }
+
+    async function alternarServico(id) {
+      const s = state.servicos.find((x) => x.id === id); if (!s || !servicoPodeEditar()) return;
+      const r = await getSupabaseClient().from('services').update({ ativo: s.ativo === false }).eq('id', id);
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      await opDone(s.ativo === false ? 'Serviço ativado.' : 'Serviço desativado.');
+    }
+    async function excluirServico(id) {
+      if (!servicoPodeEditar()) return;
+      const r = await getSupabaseClient().from('services').delete().eq('id', id);
+      ui.delServId = null;
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); renderApp(); return; }
+      await opDone('Serviço excluído.');
+    }
+
+    // ---- agenda: helpers de horário (Brasil, UTC-3) ----
+    function brParts(ms) { const iso = new Date(ms - 3 * 3600 * 1000).toISOString(); return { data: iso.slice(0, 10), hora: iso.slice(11, 16) }; }
+    function dowOf(dateStr) { return new Date(dateStr + 'T12:00:00Z').getUTCDay(); }
+    function brIso(dateStr, hora) { return new Date(`${dateStr}T${hora}:00-03:00`).toISOString(); }
+    function horariosDoDia(slots, companyId, dateStr) {
+      const d = dowOf(dateStr);
+      return slots.filter((h) => h.companyId === companyId && h.dia === d).map((h) => h.hora).filter((v, i, a) => a.indexOf(v) === i).sort();
+    }
+    function horariosLivresPublicos(companyId, dateStr) {
+      const todos = horariosDoDia(state.horariosPublicos || [], companyId, dateStr);
+      const ocupados = new Set((state.horariosOcupados || []).filter((b) => b.companyId === companyId).map((b) => { const p = brParts(b.ts); return p.data + ' ' + p.hora; }));
+      const agora = brParts(Date.now());
+      return todos.filter((h) => !ocupados.has(dateStr + ' ' + h) && (dateStr > agora.data || (dateStr === agora.data && h > agora.hora)));
+    }
+    function horariosLivresPainel(companyId, dateStr) {
+      const todos = horariosDoDia(state.horarios || [], companyId, dateStr);
+      const ocupados = new Set(state.agendamentos.filter((a) => a.companyId === companyId && a.status !== 'Cancelado').map((a) => String(a.dataHora || '').replace('T', ' ').slice(0, 16)));
+      return todos.filter((h) => !ocupados.has(dateStr + ' ' + h));
+    }
+
+    // ---- aba Agenda (painel) ----
+    function renderTabAgenda(emp) {
+      const ags = state.agendamentos.filter((a) => a.companyId === emp.id).slice().sort((a, b) => String(b.dataHora).localeCompare(String(a.dataHora)));
+      const servs = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false);
+      const hoje = todayISO();
+      const meus = (state.horarios || []).filter((h) => h.companyId === emp.id);
+      const livres = horariosLivresPainel(emp.id, hoje);
+      const diasUteis = [1, 2, 3, 4, 5];
+      return `
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card" style="padding:18px;">
+            <strong style="display:block;font-size:15px;margin-bottom:10px;">+ Novo Agendamento</strong>
+            ${servs.length === 0 ? `<div style="font-size:13px;color:var(--amber-700,#92400e);background:var(--amber-100);border-radius:10px;padding:10px 12px;margin-bottom:10px;">Cadastre seus serviços em <strong>Produtos → Serviços</strong> para escolher o serviço agendado.</div>` : ''}
+            <form id="painelAgForm" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
+                <input id="paCli" type="text" class="input" required placeholder="Cliente" />
+                <input id="paTel" type="text" class="input" required placeholder="Telefone" />
+                <select id="paSrv" class="select" required>
+                  ${servs.length ? servs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nome)} (${formatBRL(s.preco)} • ${escapeHtml(s.duracaoMin || 30)} min)</option>`).join('') : `<option value="">Atendimento (sem serviço cadastrado)</option>`}
+                </select>
+                <input id="paDate" type="date" class="input" required min="${hoje}" value="${hoje}" />
+              </div>
+              <div class="grid-1 grid-2-sm" style="gap:10px;">
+                <div><label class="label">Horário disponível</label>
+                  <select id="paHora" class="select">${livres.length ? livres.map((h) => `<option value="${h}">${h}</option>`).join('') : '<option value="">Sem horários cadastrados/livres neste dia</option>'}</select></div>
+                <div><label class="label">Ou outro horário (opcional)</label><input id="paHoraLivre" type="time" class="input" /></div>
+              </div>
+              <textarea id="paObs" class="input" rows="2" maxlength="300" style="resize:vertical;" placeholder="Observação do agendamento (opcional)"></textarea>
+              <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Agendar</button>
+            </form>
+          </div>
+
+          <div class="card" style="padding:18px;">
+            <strong style="display:block;font-size:15px;margin-bottom:6px;">🌐 Agendamento no site da loja</strong>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;">
+              <input id="agNoSite" type="checkbox" ${emp.agendaNoSite ? 'checked' : ''} onchange="alternarAgendaNoSite(this.checked)" />
+              Mostrar horários disponíveis e permitir que o cliente agende pelo site
+            </label>
+            <p style="margin:6px 0 0;font-size:12px;color:var(--slate-500);">Ligado: o site mostra só os horários livres cadastrados abaixo. Desligado: o site mostra apenas a lista de serviços, sem agendamento.</p>
+          </div>
+
+          <div class="card" style="padding:18px;">
+            <strong style="display:block;font-size:15px;margin-bottom:10px;">🕒 Horários de atendimento</strong>
+            <form id="novoHorarioForm" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+                <div><label class="label">Horário</label><input id="hrHora" type="time" class="input" required /></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  ${DIAS_SEMANA.map((n, i) => `<label style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;"><input type="checkbox" class="hrDia" value="${i}" ${diasUteis.includes(i) ? 'checked' : ''} /> ${n.slice(0, 3)}</label>`).join('')}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Adicionar horário</button>
+              </div>
+            </form>
+            <div class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
+              ${DIAS_SEMANA.map((n, i) => {
+                const hs = meus.filter((h) => h.dia === i).sort((a, b) => a.hora.localeCompare(b.hora));
+                return `<div style="border:1px solid var(--slate-200);border-radius:12px;padding:10px;">
+                  <strong style="font-size:13px;">${n}</strong>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                    ${hs.length ? hs.map((h) => `<span class="badge badge-slate" style="display:inline-flex;align-items:center;gap:4px;">${h.hora}<button type="button" title="Remover" aria-label="Remover ${h.hora}" style="border:none;background:none;cursor:pointer;font-weight:800;color:var(--red-600);padding:0 2px;" onclick="removerHorario('${escapeHtml(h.id)}')">×</button></span>`).join('') : '<span style="font-size:12px;color:var(--slate-400);">Sem horários</span>'}
+                  </div></div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="card" style="padding:18px;">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Data / Hora</th><th>Cliente</th><th>Serviço</th><th>Observação</th><th>Valor</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${ags.length === 0
+                    ? `<tr><td colspan="6" style="text-align:center;color:var(--slate-500);">Nenhum agendamento registrado.</td></tr>`
+                    : ags.map((a) => `
+                      <tr>
+                        <td><strong>${escapeHtml(String(a.dataHora || '').replace('T', ' '))}</strong></td>
+                        <td>${escapeHtml(a.clienteNome)} (${escapeHtml(a.clienteTelefone)})</td>
+                        <td>${escapeHtml(a.servicoNome)}</td>
+                        <td style="font-size:12px;color:var(--slate-500);">${escapeHtml(a.observacoes || '')}</td>
+                        <td><strong>${formatBRL(a.valor)}</strong></td>
+                        <td>
+                          <select class="select" style="width:auto;padding:5px 8px;font-size:12px;" onchange="alterarStatusAgendamento('${escapeHtml(a.id)}', this.value)">
+                            ${['Agendado', 'Confirmado', 'Concluído', 'Cancelado'].map((st) => `<option value="${escapeHtml(st)}" ${a.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+                          </select>
+                        </td>
+                      </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function alternarAgendaNoSite(on) {
+      const emp = getActiveCompany(); if (!emp) return;
+      if (!isCompanyAdminUser()) { showToast('Somente o administrador da loja pode alterar isto.', 'error'); renderApp(); return; }
+      const r = await getSupabaseClient().from('companies').update({ agenda_no_site: Boolean(on) }).eq('id', emp.id).select('id');
+      if (r.error || !(r.data || []).length) { showToast(r.error ? opErrMsg(r.error) : 'Não foi possível alterar (permissão ou assinatura).', 'error'); renderApp(); return; }
+      await opDone(on ? 'Agendamento no site ligado.' : 'Agendamento no site desligado.');
+    }
+    async function removerHorario(id) {
+      if (!canAccessTab('agenda')) return;
+      const r = await getSupabaseClient().from('store_time_slots').delete().eq('id', id);
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      await opDone('Horário removido.');
+    }
+    function atualizarHorasPainel() {
+      const emp = getActiveCompany(); const d = document.getElementById('paDate'); const sel = document.getElementById('paHora');
+      if (!emp || !d || !sel || !d.value) return;
+      const livres = horariosLivresPainel(emp.id, d.value);
+      sel.innerHTML = livres.length ? livres.map((h) => `<option value="${h}">${h}</option>`).join('') : '<option value="">Sem horários cadastrados/livres neste dia</option>';
+    }
+
+    // ---- vitrine: agendamento com horários livres ----
+    function renderVitrineAgendaCard(emp, servs, corP, corB) {
+      if (!emp.agendaNoSite) return '';
+      const temHorarios = (state.horariosPublicos || []).some((h) => h.companyId === emp.id);
+      if (!temHorarios) {
+        return `<div class="card" style="padding:20px;"><h3 style="margin:0 0 8px;font-size:17px;font-weight:800;">Agendar Horário</h3><p style="margin:0;font-size:13px;color:var(--slate-600);">Esta loja ainda não publicou horários disponíveis. Entre em contato pelo telefone para agendar.</p></div>`;
+      }
+      return `
+        <div class="card" style="padding:20px;">
+          <h3 style="margin:0 0 12px;font-size:17px;font-weight:800;">Agendar Horário</h3>
+          <form id="vitrineAgForm" style="display:flex;flex-direction:column;gap:10px;">
+            <div><label class="label">Serviço</label>
+              <select id="agSrv" class="select">${servs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nome)} — ${formatBRL(s.preco)}</option>`).join('')}</select></div>
+            <div><label class="label">Data</label><input id="agDate" type="date" class="input" required min="${todayISO()}" value="${todayISO()}" /></div>
+            <div><label class="label">Horários disponíveis</label>
+              <div id="agSlots" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+              <input id="agHora" type="hidden" value="" /></div>
+            <div><label class="label">Seu nome</label><input id="agCli" type="text" class="input" required placeholder="Nome completo" /></div>
+            <div><label class="label">WhatsApp</label><input id="agTel" type="text" class="input" required placeholder="(81) 99999-0000" /></div>
+            <button type="submit" class="btn" style="background:${escapeHtml(corB)};color:#fff;width:100%;">Confirmar agendamento</button>
+          </form>
+        </div>`;
+    }
+    function preencherSlotsVitrine() {
+      const emp = state.empresas.find((x) => String(x.codigoExclusivo || '').toUpperCase() === String(state.vitrineCodigo || '').toUpperCase());
+      const d = document.getElementById('agDate'); const box = document.getElementById('agSlots'); const hid = document.getElementById('agHora');
+      if (!emp || !d || !box || !hid) return;
+      hid.value = '';
+      const livres = d.value ? horariosLivresPublicos(emp.id, d.value) : [];
+      box.innerHTML = livres.length
+        ? livres.map((h) => `<button type="button" class="btn btn-outline btn-sm agslot" data-h="${h}" aria-pressed="false" onclick="escolherSlotVitrine('${h}')">${h}</button>`).join('')
+        : '<span style="font-size:12px;color:var(--slate-500);">Sem horários livres neste dia. Escolha outra data.</span>';
+    }
+    function escolherSlotVitrine(h) {
+      const hid = document.getElementById('agHora'); if (hid) hid.value = h;
+      document.querySelectorAll('#agSlots .agslot').forEach((b) => {
+        const on = b.getAttribute('data-h') === h;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.className = 'btn btn-sm agslot ' + (on ? 'btn-primary' : 'btn-outline');
+      });
+    }
+
+    // ---- anúncios: limite de exibições por visitante/dia ----
+    function adViewsStore() {
+      const t = todayISO();
+      try { const o = JSON.parse(localStorage.getItem('wg_ad_views') || 'null'); if (o && o.d === t && o.c) return o; } catch (e) {}
+      return { d: t, c: {} };
+    }
+    function adViewCount(adId, scope) { return ((adViewsStore().c[adId] || {})[scope]) || 0; }
+    function adRegisterView(adId, scope) {
+      try { const o = adViewsStore(); o.c[adId] = o.c[adId] || {}; o.c[adId][scope] = (o.c[adId][scope] || 0) + 1; localStorage.setItem('wg_ad_views', JSON.stringify(o)); } catch (e) {}
+    }
+    function adLimit(ad, scope) { const v = scope === 'p' ? ad.maxPortal : ad.maxLojas; return v == null || !isFinite(Number(v)) ? 3 : Number(v); }
+    function adCanShow(ad, scope, atual) { const lim = adLimit(ad, scope); if (lim <= 0) return false; return Boolean(atual) || adViewCount(ad.id, scope) < lim; }
+
+    let portalAdState = { adId: null, remainingSec: 0, dismissed: false };
+    let portalAdTimer = null;
+    function getPortalAd() {
+      const today = todayISO();
+      return (state.anunciosPatrocinados || []).find((ad) => {
+        if (!ad || ad.ativo === false) return false;
+        if (ad.pagamentoStatus !== 'Pago' && ad.pagamentoStatus !== 'Liberado pelo Master') return false;
+        if (ad.dataInicio && today < ad.dataInicio) return false;
+        if (ad.dataFim && today > ad.dataFim) return false;
+        const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+        if (!anunciante || !isLojaPublicaAtiva(anunciante)) return false;
+        return adCanShow(ad, 'p', portalAdState.adId === ad.id);
+      }) || null;
+    }
+    function renderPortalAdBanner() {
+      const ad = getPortalAd();
+      if (!ad) return '';
+      if (portalAdState.adId === ad.id && (portalAdState.dismissed || portalAdState.remainingSec <= 0)) return '';
+      const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+      const sec = portalAdState.adId === ad.id && portalAdState.remainingSec > 0 ? portalAdState.remainingSec : Math.min(10, Math.max(5, Number(ad.duracaoSegundos) || 7));
+      return `
+        <div class="sponsored-top-banner">
+          <div class="sponsored-top-bar">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge badge-slate">Patrocinado</span>
+              <span><strong>${escapeHtml(anunciante ? anunciante.nome : 'Loja Parceira')}</strong>${ad.titulo ? ' • ' + escapeHtml(ad.titulo) : ''}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span id="portalAdSec" style="font-size:10px;color:var(--slate-400);">${sec}s</span>
+              <button type="button" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:11px;" onclick="clickPortalAd('${escapeHtml(ad.id)}')">Visitar loja anunciante →</button>
+              <button type="button" aria-label="Fechar anúncio" style="border:none;background:none;color:var(--slate-400);font-weight:700;padding:2px 4px;cursor:pointer;" title="Fechar anúncio" onclick="portalAdState.dismissed=true; renderApp();">✕</button>
+            </div>
+          </div>
+          ${ad.imagemUrl ? `<img src="${escapeHtml(ad.imagemUrl)}" alt="Patrocinado" class="sponsored-top-img" onclick="clickPortalAd('${escapeHtml(ad.id)}')" />` : ''}
+        </div>`;
+    }
+    function startPortalAdTimer() {
+      if (portalAdTimer) { clearInterval(portalAdTimer); portalAdTimer = null; }
+      const ad = getPortalAd();
+      if (!ad) return;
+      if (portalAdState.adId !== ad.id) {
+        portalAdState = { adId: ad.id, remainingSec: Math.min(10, Math.max(5, Number(ad.duracaoSegundos) || 7)), dismissed: false };
+        adRegisterView(ad.id, 'p');
+      }
+      if (portalAdState.dismissed || portalAdState.remainingSec <= 0) return;
+      portalAdTimer = setInterval(() => {
+        const el = document.getElementById('portalAdSec');
+        if (!el) { clearInterval(portalAdTimer); portalAdTimer = null; return; }
+        portalAdState.remainingSec -= 1;
+        if (portalAdState.remainingSec <= 0) { portalAdState.dismissed = true; clearInterval(portalAdTimer); portalAdTimer = null; renderApp(); return; }
+        el.textContent = portalAdState.remainingSec + 's';
+      }, 1000);
+    }
+    function clickPortalAd(adId) {
+      const ad = (state.anunciosPatrocinados || []).find((a) => a.id === adId); if (!ad) return;
+      const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+      portalAdState.dismissed = true;
+      if (ad.linkDestino && /^https?:\/\//i.test(ad.linkDestino)) { window.open(ad.linkDestino, '_blank', 'noopener,noreferrer'); renderApp(); return; }
+      if (ad.linkDestino && ad.linkDestino.startsWith('#/loja/')) { const p = ad.linkDestino.replace('#/loja/', '').split('/'); abrirVitrine(p[0], false, p[1] || 'inicio'); return; }
+      if (anunciante) abrirVitrine(anunciante.codigoExclusivo); else renderApp();
+    }
+
+    // ---- handlers (rodam depois dos anteriores e os substituem) ----
+    function attachFormHandlers7() {
+      rebindForm('novoServForm', async () => {
+        const emp = getActiveCompany(); if (!emp) return;
+        if (!servicoPodeEditar()) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+        const row = {
+          nome: document.getElementById('svNome')?.value.trim(), descricao: document.getElementById('svDesc')?.value.trim() || '',
+          preco: Math.max(0, Number(document.getElementById('svPreco')?.value) || 0), duracao_min: Math.max(5, Math.round(Number(document.getElementById('svDur')?.value) || 30)),
+        };
+        if (!row.nome) { showToast('Informe o nome do serviço.', 'error'); return; }
+        const sb = getSupabaseClient();
+        const r = ui.editServId ? await sb.from('services').update(row).eq('id', ui.editServId) : await sb.from('services').insert(Object.assign({ company_id: emp.id }, row));
+        if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+        const editando = Boolean(ui.editServId);
+        ui.editServId = null;
+        await opDone(editando ? 'Serviço atualizado!' : 'Serviço cadastrado!');
+      });
+
+      rebindForm('painelPedForm', async () => {
+        const emp = getActiveCompany(); if (!emp) return;
+        if (!canAccessTab('pedidos')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+        const item0 = itemFromInput('pp'); if (!item0) return;
+        const qtd = Math.max(1, Number(document.getElementById('ppQtd')?.value) || 1);
+        const r = await opRpc('create_order', {
+          p_company: emp.id, p_source: 'balcao', p_modalidade: 'retirada', p_mesa: '', p_cliente_nome: document.getElementById('ppCli')?.value.trim() || '',
+          p_cliente_tel: document.getElementById('ppTel')?.value.trim() || '', p_endereco: '', p_pagamento: document.getElementById('ppPag')?.value || 'Pix',
+          p_obs: (document.getElementById('ppObs')?.value || '').trim().slice(0, 500), p_itens: [Object.assign(item0, { quantidade: qtd })],
+        }, null);
+        if (r) showToast(`Pedido ${r.numero || ''} criado!`);
+      });
+
+      rebindForm('novaVendaForm', async () => {
+        const emp = getActiveCompany(); if (!emp) return;
+        if (!canAccessTab('vendas')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+        const item0 = itemFromInput('nv'); if (!item0) return;
+        const qtd = Math.max(1, Number(document.getElementById('nvQtd')?.value) || 1);
+        const sb = getSupabaseClient();
+        const c = await sb.rpc('create_order', {
+          p_company: emp.id, p_source: 'pdv', p_modalidade: 'retirada', p_mesa: '', p_cliente_nome: 'Venda PDV', p_cliente_tel: '', p_endereco: '',
+          p_pagamento: document.getElementById('nvPag')?.value || 'Pix', p_obs: (document.getElementById('nvObs')?.value || '').trim().slice(0, 500), p_itens: [Object.assign(item0, { quantidade: qtd })],
+        });
+        if (c.error) { showToast(opErrMsg(c.error), 'error'); return; }
+        const p = await sb.rpc('set_order_status', { p_order: c.data.id, p_new: 'Pago' });
+        await refreshAll();
+        if (p.error) showToast('Venda criada como pedido ' + c.data.numero + '. Marque como Pago em Pedidos para lançar no financeiro.', 'error');
+        else showToast(`Venda de ${formatBRL(Number(c.data.total) || 0)} registrada!`);
+        renderApp();
+      });
+
+      rebindForm('painelAgForm', async () => {
+        const emp = getActiveCompany(); if (!emp) return;
+        if (!canAccessTab('agenda')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+        const srv = state.servicos.find((s) => s.id === document.getElementById('paSrv')?.value);
+        const data = document.getElementById('paDate')?.value;
+        const hora = document.getElementById('paHoraLivre')?.value || document.getElementById('paHora')?.value;
+        if (!data || !hora) { showToast('Informe a data e o horário.', 'error'); return; }
+        const r = await getSupabaseClient().from('bookings').insert({
+          company_id: emp.id, service_id: srv ? srv.id : null, servico_nome: srv ? srv.nome : 'Atendimento',
+          cliente_nome: document.getElementById('paCli')?.value.trim() || '', cliente_telefone: document.getElementById('paTel')?.value.trim() || '',
+          data_hora: brIso(data, hora), valor: srv ? Number(srv.preco) || 0 : 0, observacoes: (document.getElementById('paObs')?.value || '').trim().slice(0, 300),
+        });
+        if (r.error) { showToast(/HORARIO|unique|duplicate/i.test(r.error.message) ? 'Este horário já está reservado.' : opErrMsg(r.error), 'error'); return; }
+        await opDone('Agendamento salvo!');
+      });
+      const paDate = document.getElementById('paDate');
+      if (paDate && !paDate._wg) { paDate._wg = 1; paDate.addEventListener('change', atualizarHorasPainel); }
+
+      rebindForm('novoHorarioForm', async () => {
+        const emp = getActiveCompany(); if (!emp) return;
+        if (!canAccessTab('agenda')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+        const hora = document.getElementById('hrHora')?.value;
+        const dias = Array.from(document.querySelectorAll('.hrDia')).filter((c) => c.checked).map((c) => Number(c.value));
+        if (!hora || !dias.length) { showToast('Informe o horário e marque ao menos um dia.', 'error'); return; }
+        const r = await getSupabaseClient().from('store_time_slots').upsert(dias.map((d) => ({ company_id: emp.id, dia_semana: d, hora })), { onConflict: 'company_id,dia_semana,hora', ignoreDuplicates: true });
+        if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+        await opDone('Horário adicionado!');
+      });
+
+      rebindForm('vitrineAgForm', async () => {
+        const emp = state.empresas.find((x) => String(x.codigoExclusivo || '').toUpperCase() === String(state.vitrineCodigo || '').toUpperCase());
+        if (!emp) return;
+        if (!emp.agendaNoSite) { showToast('Esta loja não está recebendo agendamentos pelo site.', 'error'); return; }
+        const sb = getSupabaseClient();
+        const srvId = document.getElementById('agSrv')?.value;
+        const data = document.getElementById('agDate')?.value; const hora = document.getElementById('agHora')?.value;
+        if (!sb || !srvId || !data) { showToast('Preencha serviço e data.', 'error'); return; }
+        if (!hora) { showToast('Escolha um dos horários disponíveis.', 'error'); return; }
+        const r = await sb.rpc('place_public_booking', {
+          p_codigo: emp.codigoExclusivo, p_servico: srvId, p_nome: document.getElementById('agCli')?.value.trim(),
+          p_tel: document.getElementById('agTel')?.value.trim(), p_data_hora: brIso(data, hora),
+        });
+        if (r.error) { showToast(rpcErrMsg(r.error), 'error'); try { await loadPublicData(); } catch (e) {} renderApp(); return; }
+        showToast('Agendamento confirmado!');
+        try { await loadPublicData(); } catch (e) {}
+        renderApp();
+      });
+      // (depois do rebindForm, que clona o formulário e descarta listeners dos campos)
+      const agDate = document.getElementById('agDate');
+      if (agDate && !agDate._wg) { agDate._wg = 1; agDate.addEventListener('change', preencherSlotsVitrine); preencherSlotsVitrine(); }
+    }
+
+    // ---- acessibilidade ----
+    const A11Y_NIVEIS = [0.9, 1, 1.15, 1.3, 1.5];
+    function a11yLoad() { try { return Object.assign({ n: 1, c: false, d: false }, JSON.parse(localStorage.getItem('wg_a11y') || '{}')); } catch (e) { return { n: 1, c: false, d: false }; } }
+    function a11ySave(s) { try { localStorage.setItem('wg_a11y', JSON.stringify(s)); } catch (e) {} }
+    function a11yApply() {
+      const s = a11yLoad();
+      const idx = Math.min(A11Y_NIVEIS.length - 1, Math.max(0, Number(s.n) || 1));
+      const app = document.getElementById('app');
+      if (app) app.style.zoom = A11Y_NIVEIS[idx] === 1 ? '' : String(A11Y_NIVEIS[idx]);
+      document.documentElement.classList.toggle('a11y-contrast', Boolean(s.c));
+      document.documentElement.classList.toggle('a11y-dys', Boolean(s.d));
+      const lv = document.getElementById('a11yLvl'); if (lv) lv.textContent = 'Tamanho da letra: ' + Math.round(A11Y_NIVEIS[idx] * 100) + '%';
+      const bc = document.getElementById('a11yC'); if (bc) bc.setAttribute('aria-pressed', s.c ? 'true' : 'false');
+      const bd = document.getElementById('a11yD'); if (bd) bd.setAttribute('aria-pressed', s.d ? 'true' : 'false');
+    }
+    function a11yStep(dir) { const s = a11yLoad(); s.n = Math.min(A11Y_NIVEIS.length - 1, Math.max(0, (Number(s.n) || 1) + dir)); a11ySave(s); a11yApply(); }
+    function a11yToggle(k) { const s = a11yLoad(); s[k] = !s[k]; a11ySave(s); a11yApply(); }
+    function a11yReset() { a11ySave({ n: 1, c: false, d: false }); a11yApply(); }
+    function a11yInit() {
+      if (document.getElementById('a11yBtn')) return;
+      const btn = document.createElement('button');
+      btn.id = 'a11yBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Acessibilidade'); btn.setAttribute('aria-expanded', 'false'); btn.title = 'Acessibilidade'; btn.textContent = 'Aa';
+      const panel = document.createElement('div');
+      panel.id = 'a11yPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Opções de acessibilidade');
+      panel.innerHTML = '<h4>Acessibilidade</h4>' +
+        '<div class="a11y-lvl" id="a11yLvl"></div>' +
+        '<div class="a11y-row"><button type="button" id="a11yMenos" aria-label="Diminuir letra">A−</button><button type="button" id="a11yMais" aria-label="Aumentar letra">A+</button></div>' +
+        '<div class="a11y-row"><button type="button" id="a11yC" aria-pressed="false">Alto contraste</button></div>' +
+        '<div class="a11y-row"><button type="button" id="a11yD" aria-pressed="false">Fonte para dislexia</button></div>' +
+        '<div class="a11y-row"><button type="button" id="a11yR">Restaurar padrão</button></div>';
+      document.body.appendChild(panel); document.body.appendChild(btn);
+      btn.addEventListener('click', () => { const o = panel.classList.toggle('open'); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+      document.getElementById('a11yMenos').addEventListener('click', () => a11yStep(-1));
+      document.getElementById('a11yMais').addEventListener('click', () => a11yStep(1));
+      document.getElementById('a11yC').addEventListener('click', () => a11yToggle('c'));
+      document.getElementById('a11yD').addEventListener('click', () => a11yToggle('d'));
+      document.getElementById('a11yR').addEventListener('click', a11yReset);
+      a11yApply();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', a11yInit); else a11yInit();
+
+
+    // =========================================================================
+    // FASE 9 — avisos do Master, impulsionar, redes sociais, botão de pagamento e retorno automático
+    // =========================================================================
+    function f9Err(err) {
+      const m = String((err && (err.message || err.details)) || '');
+      const map = [
+        ['PEDIDO_JA_ABERTO', 'Já existe um pedido de impulsionamento aberto para isto.'],
+        ['DIAS_INVALIDOS', 'Escolha entre 1 e 90 dias.'],
+        ['PRODUTO_INVALIDO', 'Escolha um produto ativo da sua loja.'],
+        ['TITULO_INVALIDO', 'O título é obrigatório (até 80 caracteres).'],
+        ['TEXTO_INVALIDO', 'A mensagem é obrigatória (até 500 caracteres).'],
+        ['STATUS_INVALIDO', 'Este pedido já foi respondido.'],
+        ['PAGAMENTO_INVALIDO', 'Escolha a situação do pagamento.'],
+      ];
+      for (const [k, v] of map) if (m.includes(k)) return v;
+      return opErrMsg(err);
+    }
+
+    async function loadFase9Data() {
+      const sb = getSupabaseClient();
+      if (!sb || !state.session || !state.session.userId) return;
+      try {
+        const mapB = (b) => ({ id: b.id, companyId: b.company_id, tipo: b.tipo, productId: b.product_id || '', produtoNome: b.produto_nome || '', dias: Number(b.dias) || 0, mensagem: b.mensagem || '', status: b.status, valor: Number(b.valor) || 0, resposta: b.resposta || '', data: dtLocal(b.created_at) });
+        const mapN = (n) => ({ id: n.id, tipo: n.tipo, titulo: n.titulo || '', texto: n.texto || '', imagem: n.imagem_url || '', data: dtLocal(n.created_at) });
+        if (isPlatformOwner()) {
+          const [bq, bc, nt] = await Promise.all([
+            sb.from('boost_requests').select('*').order('created_at', { ascending: false }).range(0, 199),
+            sb.from('master_broadcasts').select('*').order('created_at', { ascending: false }).range(0, 49),
+            sb.from('notifications').select('*').is('company_id', null).in('tipo', ['impulso_solicitado', 'pagamento_automatico']).order('created_at', { ascending: false }).range(0, 29),
+          ]);
+          if (!bq.error) state.boosts = (bq.data || []).map(mapB);
+          if (!bc.error) state.broadcasts = (bc.data || []).map((b) => ({ id: b.id, titulo: b.titulo, texto: b.texto, publico: b.publico, companyId: b.company_id, imagem: b.imagem_url || '', atingidas: Number(b.empresas_atingidas) || 0, data: dtLocal(b.created_at) }));
+          if (!nt.error) state.avisosDb = (nt.data || []).map(mapN);
+          return;
+        }
+        const emp = getActiveCompany(); if (!emp) return;
+        const nt = await sb.from('notifications').select('*').eq('company_id', emp.id).in('tipo', ['aviso_master', 'impulso_aprovado', 'impulso_recusado']).order('created_at', { ascending: false }).range(0, 29);
+        if (!nt.error) state.avisosDb = (nt.data || []).map(mapN);
+        if (state.session.role === 'admin') {
+          const bq = await sb.from('boost_requests').select('*').eq('company_id', emp.id).order('created_at', { ascending: false }).range(0, 49);
+          if (!bq.error) state.boosts = (bq.data || []).map(mapB);
+        } else state.boosts = [];
+      } catch (e) { console.warn('loadFase9Data', e); }
+    }
+
+    function getNotificacoes() {
+      const out = getNotificacoesBase();
+      if (!state.session || !state.session.userId) return out;
+      const master = isPlatformOwner();
+      const icon = { aviso_master: '📣', impulso_aprovado: '🚀', impulso_recusado: '🚫', impulso_solicitado: '🚀', pagamento_automatico: '💳' };
+      const extra = (state.avisosDb || []).slice(0, 20).map((n) => ({
+        id: 'db-' + n.id, imagem: n.imagem, nivel: n.tipo === 'aviso_master' ? 'alta' : 'media', icon: icon[n.tipo] || '🔔', titulo: n.titulo, texto: n.texto,
+        alvo: master ? { view: 'master', masterTab: n.tipo === 'impulso_solicitado' ? 'impulsos' : 'pagamentos' } : (n.tipo === 'aviso_master' ? {} : { view: 'painel', tab: 'impulsionar' }),
+      }));
+      return extra.concat(out).slice(0, 50);
+    }
+
+    function renderTabDashboard(emp) {
+      const base = renderTabDashboardBase(emp);
+      if (!(state.session && state.session.role === 'admin' && canAccessTab('impulsionar'))) return base;
+      const promo = `<div class="card" style="padding:16px 18px;margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,var(--blue-50),#fff);border:1px solid var(--blue-500);">
+        <div><strong style="font-size:15px;">🚀 Impulsione sua loja ou um produto</strong><div style="font-size:12px;color:var(--slate-600);margin-top:2px;">Apareça como anúncio no portal e nas lojas parceiras. É só pedir; o Master combina valor e período com você.</div></div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="state.activeTab='impulsionar'; renderApp();">Quero impulsionar</button></div>`;
+      return promo + base;
+    }
+
+    // ---- Admin: Impulsionar ----
+    const BOOST_STATUS = { pendente: ['Aguardando o Master', 'badge-amber'], aprovado: ['Aprovado', 'badge-green'], recusado: ['Não aprovado', 'badge-red'] };
+    function renderTabImpulsionar(emp) {
+      const prods = state.produtos.filter((p) => p.companyId === emp.id && p.status !== 'inativo');
+      const meus = (state.boosts || []).filter((b) => b.companyId === emp.id);
+      const d = ui.boostDraft || (ui.boostDraft = { tipo: 'loja', dias: 7 });
+      const podeEscrever = !emp.statusAdmin || emp.statusAdmin === 'Ativa';
+      return `<div style="display:flex;flex-direction:column;gap:18px;">
+        <div><h1 style="margin:0;font-size:24px;font-weight:800;">Impulsionar</h1>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--slate-500);">Divulgue sua loja ou um produto como anúncio no portal e nas lojas. O Master analisa o pedido, informa o valor e publica.</p></div>
+        <form class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px;" onsubmit="enviarPedidoImpulso(event)">
+          <strong style="font-size:15px;">Novo pedido</strong>
+          <div class="grid-1 grid-2-sm" style="gap:10px;">
+            <div><label class="label">O que impulsionar</label>
+              <select id="boTipo" class="select" onchange="ui.boostDraft.tipo=this.value; renderApp();">
+                <option value="loja" ${d.tipo === 'loja' ? 'selected' : ''}>Minha loja inteira</option>
+                <option value="produto" ${d.tipo === 'produto' ? 'selected' : ''}>Um produto</option></select></div>
+            <div><label class="label">Por quantos dias</label>
+              <select id="boDias" class="select" onchange="ui.boostDraft.dias=Number(this.value)">
+                ${[3, 7, 15, 30].map((n) => `<option value="${n}" ${Number(d.dias) === n ? 'selected' : ''}>${n} dias</option>`).join('')}</select></div>
+          </div>
+          ${d.tipo === 'produto' ? `<div><label class="label">Produto</label><select id="boProd" class="select" required>
+            <option value="">Escolha...</option>${prods.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nome)}</option>`).join('')}</select></div>` : ''}
+          <div><label class="label">Recado para o Master (opcional)</label><textarea id="boMsg" class="textarea" rows="2" maxlength="300" placeholder="Ex.: quero divulgar a promoção do fim de semana"></textarea></div>
+          <button type="submit" class="btn btn-primary" style="align-self:flex-start;" ${podeEscrever ? '' : 'disabled'}>Enviar pedido ao Master</button>
+        </form>
+        <div class="card" style="padding:18px;">
+          <strong style="font-size:15px;display:block;margin-bottom:10px;">Meus pedidos</strong>
+          ${meus.length === 0 ? '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhum pedido ainda.</p>' : meus.map((b) => {
+            const st = BOOST_STATUS[b.status] || [b.status, 'badge-slate'];
+            return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--slate-100);font-size:13px;">
+              <div><strong>${b.tipo === 'produto' ? 'Produto: ' + escapeHtml(b.produtoNome) : 'Loja inteira'}</strong> • ${b.dias} dia(s)
+                <div style="color:var(--slate-500);font-size:12px;">${escapeHtml(b.data)}${b.valor > 0 ? ' • ' + formatBRL(b.valor) : ''}${b.resposta ? ' • ' + escapeHtml(b.resposta) : ''}</div></div>
+              <span class="badge ${st[1]}">${escapeHtml(st[0])}</span></div>`;
+          }).join('')}
+        </div></div>`;
+    }
+    async function enviarPedidoImpulso(ev) {
+      ev.preventDefault();
+      const emp = getActiveCompany(); const sb = getSupabaseClient(); if (!emp || !sb) return;
+      const d = ui.boostDraft || { tipo: 'loja', dias: 7 };
+      const tipo = document.getElementById('boTipo')?.value === 'produto' ? 'produto' : 'loja';
+      const prod = tipo === 'produto' ? (document.getElementById('boProd')?.value || '') : null;
+      if (tipo === 'produto' && !prod) { showToast('Escolha o produto.', 'error'); return; }
+      const dias = Number(document.getElementById('boDias')?.value) || d.dias || 7;
+      const r = await sb.rpc('request_boost', { p_company: emp.id, p_tipo: tipo, p_product: prod, p_dias: dias, p_msg: (document.getElementById('boMsg')?.value || '').trim().slice(0, 300) });
+      if (r.error) { showToast(f9Err(r.error), 'error'); return; }
+      ui.boostDraft = { tipo: 'loja', dias: 7 };
+      await opDone('Pedido enviado! O Master vai responder por aqui.');
+    }
+
+    // ---- Master: impulsionamentos ----
+    function renderMasterImpulsosTab() {
+      const lista = state.boosts || [];
+      const pend = lista.filter((b) => b.status === 'pendente');
+      const hist = lista.filter((b) => b.status !== 'pendente').slice(0, 30);
+      const nomeEmp = (id) => (state.empresas.find((e) => e.id === id) || {}).nome || id;
+      const card = (b) => {
+        const i = escapeHtml(b.id);
+        return `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(nomeEmp(b.companyId))}</strong>
+            <div style="font-size:12px;color:var(--slate-600);">${b.tipo === 'produto' ? 'Produto: ' + escapeHtml(b.produtoNome) : 'Loja inteira'} • ${b.dias} dia(s) • ${escapeHtml(b.data)}</div>
+            ${b.mensagem ? `<div style="font-size:12px;margin-top:4px;">“${escapeHtml(b.mensagem)}”</div>` : ''}</div></div>
+          <div class="grid-1 grid-2-sm grid-4-lg" style="gap:8px;">
+            <div><label class="label">Valor (R$)</label><input id="bo-valor-${i}" type="number" step="0.01" min="0" class="input" value="0" /></div>
+            <div><label class="label">Dias no ar</label><input id="bo-dias-${i}" type="number" min="1" max="90" class="input" value="${b.dias}" /></div>
+            <div><label class="label">Máx. exibições/dia no portal</label><input id="bo-mp-${i}" type="number" min="0" max="100" class="input" value="3" /></div>
+            <div><label class="label">Máx. exibições/dia nas lojas</label><input id="bo-ml-${i}" type="number" min="0" max="100" class="input" value="3" /></div>
+          </div>
+          <div class="grid-1 grid-2-sm" style="gap:8px;">
+            <div><label class="label">Pagamento</label><select id="bo-pg-${i}" class="select"><option>Pendente</option><option>Pago</option><option>Liberado pelo Master</option></select></div>
+            <div><label class="label">Recado para a loja</label><input id="bo-resp-${i}" type="text" maxlength="300" class="input" /></div>
+          </div>
+          <div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary btn-sm" onclick="masterResponderImpulso('${i}', true)">Aprovar e criar anúncio</button>
+            <button type="button" class="btn btn-danger-soft btn-sm" onclick="masterResponderImpulso('${i}', false)">Recusar</button></div></div>`;
+      };
+      return `<div style="display:flex;flex-direction:column;gap:14px;">
+        <div><strong style="font-size:16px;">Pedidos de impulsionamento</strong><div style="font-size:12px;color:var(--slate-500);">Ao aprovar, o anúncio é criado com as regras acima (você pode ajustá-lo depois em Anúncios patrocinados).</div></div>
+        ${pend.length ? pend.map(card).join('') : '<div class="card" style="padding:20px;text-align:center;font-size:13px;color:var(--slate-500);">Nenhum pedido pendente.</div>'}
+        ${hist.length ? `<div class="card" style="padding:16px;"><strong style="font-size:14px;">Histórico</strong>${hist.map((b) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--slate-100);font-size:12px;"><span>${escapeHtml(nomeEmp(b.companyId))} — ${b.tipo === 'produto' ? escapeHtml(b.produtoNome) : 'Loja'} • ${b.dias} dia(s)${b.valor > 0 ? ' • ' + formatBRL(b.valor) : ''}</span><span class="badge ${(BOOST_STATUS[b.status] || [0, 'badge-slate'])[1]}">${escapeHtml((BOOST_STATUS[b.status] || [b.status])[0])}</span></div>`).join('')}</div>` : ''}
+      </div>`;
+    }
+    async function masterResponderImpulso(id, aprovar) {
+      if (!isPlatformOwner()) return;
+      const g = (k) => document.getElementById(`bo-${k}-${id}`);
+      const sb = getSupabaseClient(); if (!sb) return;
+      const r = await sb.rpc('master_answer_boost', {
+        p_request: id, p_aprovar: Boolean(aprovar), p_valor: Math.max(0, Number(g('valor')?.value) || 0), p_dias: Math.round(Number(g('dias')?.value) || 0) || null,
+        p_max_portal: Math.round(Number(g('mp')?.value)), p_max_lojas: Math.round(Number(g('ml')?.value)), p_pagamento: g('pg')?.value || 'Pendente', p_resposta: (g('resp')?.value || '').trim().slice(0, 300),
+      });
+      if (r.error) { showToast(f9Err(r.error), 'error'); return; }
+      await opDone(aprovar ? 'Impulsionamento aprovado e anúncio criado.' : 'Pedido recusado.');
+    }
+
+    // ---- Master: avisos para administradores e funcionários ----
+    function renderMasterAvisosTab() {
+      const av = ui.avDraft || (ui.avDraft = { file: null, imgUrl: '' });
+      registerUploadSlot('aviso-form', {
+        companyId: 'master_ads', folder: 'avisos', keepForm: true, value: av.imgUrl,
+        onFile: (file, blobUrl) => { av.file = file; av.imgUrl = file ? blobUrl : ''; },
+      });
+      const lista = state.broadcasts || [];
+      const nomeEmp = (id) => (state.empresas.find((e) => e.id === id) || {}).nome || 'Todas as empresas';
+      const pub = { todos: 'Administradores e funcionários', admins: 'Só administradores', funcionarios: 'Só funcionários' };
+      return `<div style="display:flex;flex-direction:column;gap:14px;">
+        <form class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;" onsubmit="masterEnviarAviso(event)">
+          <strong style="font-size:15px;">Enviar aviso</strong>
+          <div class="grid-1 grid-2-sm" style="gap:10px;">
+            <div><label class="label">Para quem</label><select id="avPub" class="select"><option value="todos">Administradores e funcionários</option><option value="admins">Só administradores</option><option value="funcionarios">Só funcionários</option></select></div>
+            <div><label class="label">Empresa</label><select id="avEmp" class="select"><option value="">Todas as empresas</option>${state.empresas.filter((e) => !e._pub).map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.nome)}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="label">Título</label><input id="avTitulo" class="input" maxlength="80" required /></div>
+          <div><label class="label">Mensagem</label><textarea id="avTexto" class="textarea" rows="3" maxlength="500" required></textarea></div>
+          ${renderImageUploadField('aviso-form', 'Imagem do aviso (opcional)', 'avisos')}
+          <button type="submit" class="btn btn-primary" style="align-self:flex-start;" id="avEnviar">Enviar aviso</button>
+          <p style="margin:0;font-size:11px;color:var(--slate-500);">O aviso aparece no sininho 🔔 de quem for atingido.</p>
+        </form>
+        <div class="card" style="padding:16px;"><strong style="font-size:14px;">Avisos enviados</strong>
+          ${lista.length === 0 ? '<p style="margin:8px 0 0;font-size:13px;color:var(--slate-500);">Nenhum aviso enviado ainda.</p>' : lista.map((b) => `<div style="padding:10px 0;border-top:1px solid var(--slate-100);font-size:13px;"><strong>${escapeHtml(b.titulo)}</strong> <span class="badge badge-slate">${escapeHtml(pub[b.publico] || b.publico)}</span>
+            <div style="color:var(--slate-600);">${escapeHtml(b.texto)}</div>${b.imagem ? `<img src="${escapeHtml(b.imagem)}" alt="" style="max-width:160px;max-height:100px;border-radius:8px;margin-top:6px;object-fit:cover;" />` : ''}<div style="font-size:11px;color:var(--slate-500);">${escapeHtml(b.data)} • ${b.companyId ? escapeHtml(nomeEmp(b.companyId)) : 'Todas as empresas'} • ${b.atingidas} empresa(s)</div></div>`).join('')}</div>
+      </div>`;
+    }
+    async function masterEnviarAviso(ev) {
+      ev.preventDefault();
+      if (!isPlatformOwner()) return;
+      const g = (id) => document.getElementById(id);
+      const sb = getSupabaseClient(); if (!sb) return;
+      const av = ui.avDraft || {};
+      let imagem = '';
+      if (av.file) {
+        const btn = g('avEnviar'); if (btn) { btn.disabled = true; btn.textContent = 'Enviando imagem...'; }
+        try { const up = await uploadImagemStorage(av.file, 'master_ads', 'avisos'); imagem = up.url; }
+        catch (err) { if (btn) { btn.disabled = false; btn.textContent = 'Enviar aviso'; } showToast('Erro no upload da imagem. O aviso NÃO foi enviado.', 'error'); return; }
+      }
+      const r = await sb.rpc('master_broadcast', { p_titulo: (g('avTitulo')?.value || '').trim(), p_texto: (g('avTexto')?.value || '').trim(), p_publico: g('avPub')?.value || 'todos', p_company: g('avEmp')?.value || null, p_imagem: imagem });
+      if (r.error) { const btn = g('avEnviar'); if (btn) { btn.disabled = false; btn.textContent = 'Enviar aviso'; } showToast(f9Err(r.error), 'error'); return; }
+      ui.avDraft = { file: null, imgUrl: '' };
+      await opDone(`Aviso enviado para ${r.data} empresa(s).`);
+    }
+
+    // ---- Redes sociais na loja ----
+    function igUrlF9(v) {
+      v = String(v || '').trim(); if (!v) return '';
+      if (/^https?:\/\//i.test(v)) return v;
+      const u = v.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+      return u ? 'https://instagram.com/' + u : '';
+    }
+    function waUrlF9(v) {
+      v = String(v || '').trim(); if (!v) return '';
+      if (/^https?:\/\//i.test(v)) return v;
+      let d = v.replace(/\D/g, ''); if (d.length < 10) return '';
+      if (d.length <= 11) d = '55' + d;
+      return 'https://wa.me/' + d;
+    }
+    function redesBotoesF9(site) {
+      const ig = igUrlF9(site && site.instagram), wa = waUrlF9(site && site.whatsapp);
+      if (!ig && !wa) return '';
+      const b = (href, txt, bg) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;text-decoration:none;background:${bg};">${txt}</a>`;
+      return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${wa ? b(wa, '💬 Chamar no WhatsApp', '#16a34a') : ''}${ig ? b(ig, '📷 Instagram', '#c026d3') : ''}</div>`;
+    }
+
+    // ---- Pagamento do plano: botão, link e retorno automático ----
+    function semLinkF9() {
+      return `<div style="background:var(--amber-100);color:#92400e;border-radius:12px;padding:14px;font-size:13px;">O link de pagamento deste plano ainda não foi configurado. Sua solicitação já foi enviada e o suporte entrará em contato com os dados de pagamento.</div>`;
+    }
+    function appReturnUrlF9() { return location.origin + location.pathname + '?mp=retorno'; }
+    function mpModoChange() {
+      const auto = document.getElementById('mpModo')?.value === 'mercadopago';
+      const a = document.getElementById('mpLinkBox'), b = document.getElementById('mpAutoBox');
+      if (a) a.style.display = auto ? 'none' : ''; if (b) b.style.display = auto ? '' : 'none';
+    }
+    function updatePlanPixPreview() {
+      const ta = document.getElementById('mpPix'); const box = document.getElementById('mpPixPreview');
+      if (!ta || !box) return;
+      const note = (cor, bg, html) => `<div style="font-size:12px;color:${cor};background:${bg};border-radius:10px;padding:8px 10px;">${html}</div>`;
+      if (!String(ta.value).trim()) { box.innerHTML = ''; return; }
+      const v = WGQR.validatePix(ta.value);
+      box.innerHTML = v.ok ? note('#15803d', 'var(--green-100)', `✓ Código Pix válido${v.merchant ? ' — recebedor: <strong>' + escapeHtml(v.merchant) + '</strong>' : ''}.`) : note('var(--red-600)', 'var(--red-100)', escapeHtml(v.msg));
+    }
+    function pagarBlockF9(pl, r) {
+      const rid = escapeHtml(r.id);
+      const nota = (t) => `<p style="margin:10px 0 0;font-size:12px;color:var(--slate-600);">${t}</p>`;
+      if (pl.modo === 'mercadopago') {
+        return `<div style="margin-bottom:14px;"><button type="button" id="btnPagarAgora" class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;" onclick="mpIniciarPagamento('${rid}')">💳 Pagar agora</button>
+          ${nota('Você paga no Mercado Pago (Pix, cartão ou boleto). Ao terminar, toque em <strong>Voltar ao site</strong>: seu plano é liberado automaticamente.')}</div>`;
+      }
+      if (pl.linkPagamento && /^https?:\/\//i.test(pl.linkPagamento)) {
+        return `<div style="margin-bottom:14px;"><a class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;text-align:center;display:block;" href="${escapeHtml(pl.linkPagamento)}" target="_blank" rel="noopener">💳 Pagar agora</a>
+          ${nota('Depois de pagar, volte para cá e toque em <strong>Já fiz o pagamento</strong>.')}</div>`;
+      }
+      return '';
+    }
+    async function mpIniciarPagamento(reqId) {
+      const btn = document.getElementById('btnPagarAgora'); if (btn) { btn.disabled = true; btn.textContent = 'Abrindo o pagamento...'; }
+      const r = await callEdge('mp-checkout', { request_id: reqId });
+      if (!r.ok || !r.data || !/^https:\/\//.test(String(r.data.url || ''))) {
+        if (btn) { btn.disabled = false; btn.textContent = '💳 Pagar agora'; }
+        showToast(r.msg || 'Não foi possível abrir o pagamento agora.', 'error'); return;
+      }
+      try { localStorage.setItem('wg_mp_pending', reqId); } catch (e) {}
+      window.location.href = r.data.url;
+    }
+    function mpOverlay(html) {
+      let el = document.getElementById('mpOverlay');
+      if (!el) { el = document.createElement('div'); el.id = 'mpOverlay'; el.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px;'; document.body.appendChild(el); }
+      el.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:420px;width:100%;padding:26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">${html}</div>`;
+    }
+    function mpFecharOverlay(irPlano) {
+      const el = document.getElementById('mpOverlay'); if (el) el.remove();
+      if (irPlano) { state.view = 'painel'; state.activeTab = 'meu_plano'; saveState(); renderApp(); }
+    }
+    async function mpVerificar(reqId, tentativas) {
+      mpOverlay('<div style="font-size:34px;">⏳</div><strong style="display:block;font-size:17px;margin-top:8px;">Verificando seu pagamento...</strong><p style="font-size:13px;color:var(--slate-600);">Isso leva alguns segundos.</p>');
+      for (let i = 0; i < (tentativas || 5); i++) {
+        const r = await callEdge('mp-verify', { request_id: reqId });
+        if (r.ok && r.data && r.data.status === 'confirmado') {
+          await refreshAll();
+          try { localStorage.removeItem('wg_mp_pending'); } catch (e) {}
+          mpOverlay(`<div style="font-size:40px;">✅</div><strong style="display:block;font-size:18px;margin-top:8px;">Pagamento confirmado!</strong><p style="font-size:13px;color:var(--slate-600);">Seu plano já está ativo${r.data.vigente_ate ? ' até ' + escapeHtml(fmtDataBR(r.data.vigente_ate)) : ''}.</p><button type="button" class="btn btn-primary" onclick="mpFecharOverlay(true)">Ir para o meu plano</button>`);
+          return;
+        }
+        if (!r.ok && r.msg) { mpOverlay(`<div style="font-size:34px;">⚠️</div><strong style="display:block;font-size:16px;margin-top:8px;">Não foi possível verificar agora</strong><p style="font-size:13px;color:var(--slate-600);">${escapeHtml(r.msg)}</p><button type="button" class="btn btn-outline" onclick="mpFecharOverlay(true)">Fechar</button>`); return; }
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+      mpOverlay(`<div style="font-size:34px;">🕒</div><strong style="display:block;font-size:17px;margin-top:8px;">Ainda não identificamos o pagamento</strong><p style="font-size:13px;color:var(--slate-600);">Pix e boleto podem levar alguns minutos. Assim que o pagamento for aprovado, o plano é liberado sozinho.</p>
+        <div style="display:flex;gap:8px;justify-content:center;"><button type="button" class="btn btn-primary" onclick="mpVerificar('${escapeHtml(reqId)}', 5)">Verificar de novo</button><button type="button" class="btn btn-outline" onclick="mpFecharOverlay(true)">Fechar</button></div>`);
+    }
+    async function mpTratarRetorno() {
+      const q = new URLSearchParams(location.search);
+      let pend = ''; try { pend = localStorage.getItem('wg_mp_pending') || ''; } catch (e) {}
+      const volta = q.get('mp') === 'retorno';
+      if (volta) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+      const req = (volta && q.get('req')) || pend;
+      if (!req || !/^[0-9a-f-]{36}$/i.test(req)) return;
+      if (!volta && !pend) return;
+      if (!state.session || !state.session.userId) { if (volta) { try { localStorage.setItem('wg_mp_pending', req); } catch (e) {} showToast('Entre na sua conta para concluir a verificação do pagamento.', 'error'); } return; }
+      if (!volta) { // havia um pagamento aberto de outra visita: só tenta uma vez, sem abrir tela se ainda estiver pendente
+        const r = await callEdge('mp-verify', { request_id: req });
+        if (r.ok && r.data && r.data.status === 'confirmado') { try { localStorage.removeItem('wg_mp_pending'); } catch (e) {} await refreshAll(); renderApp(); showToast('Pagamento confirmado! Seu plano está ativo.'); }
+        return;
+      }
+      await mpVerificar(req, 5);
+    }
 
     window.addEventListener('DOMContentLoaded', async () => {
       const h0 = String(location.hash || '') + '&' + String(location.search || '');
@@ -9343,6 +10222,7 @@ ${(() => {
       await refreshAll();
       syncRouteFromHash();
       renderApp();
+      await mpTratarRetorno();
     });
   </script>
 </body>
