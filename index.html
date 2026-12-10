@@ -2717,6 +2717,11 @@ ON CONFLICT (email) DO NOTHING;`;
       const prod = state.produtos.find((p) => p.id === produtoId);
       if (!emp || !prod) return;
 
+      if (Array.isArray(prod.grupos) && prod.grupos.length) {
+        ui.varPick = { companyId, produtoId, sel: {}, qtd: 1, obs: '' };
+        renderApp();
+        return;
+      }
       if (emp.categoria === 'restaurante') {
         ui.productOptionModal = { companyId, produtoId };
         renderApp();
@@ -2771,7 +2776,7 @@ ON CONFLICT (email) DO NOTHING;`;
       state.cart.companyId = companyId;
       state.cart.items = Array.isArray(state.cart.items) ? state.cart.items : [];
       const addIds = (payload.adicionais || []).map((a) => a.id).sort().join(',');
-      const key = `${payload.produtoId}__${addIds}__${payload.observacao || ''}`;
+      const key = `${payload.produtoId}__${payload.varianteId || ''}__${addIds}__${payload.observacao || ''}`;
 
       const existing = state.cart.items.find((x) => x.key === key);
       if (existing) {
@@ -2879,11 +2884,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!ids.length) return { ok: false };
       try {
         const inIds = (t) => sb.from(t).select('*').in('company_id', ids).range(0, 4999);
-        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st, ts] = await Promise.all([
+        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st, ts, pv] = await Promise.all([
           sb.from('companies').select('*').in('id', ids),
           inIds('products'), inIds('company_addons'), inIds('customers'), inIds('orders'), inIds('order_items'), inIds('sales'),
           inIds('stock_movements'), inIds('financial_entries'), inIds('services'), inIds('bookings'), inIds('store_posts'), inIds('reviews'),
-          inIds('site_customizations'), inIds('store_time_slots'),
+          inIds('site_customizations'), inIds('store_time_slots'), inIds('product_variants'),
         ]);
         if (cs.error) return { ok: false, error: cs.error.message };
         const own = new Set(ids);
@@ -2920,10 +2925,12 @@ ON CONFLICT (email) DO NOTHING;`;
         state.produtos = dropOwn(state.produtos).concat((ps.data || []).map((p) => ({
           id: p.id, companyId: p.company_id, codigo: p.codigo || '', nome: p.nome, categoria: p.categoria || 'Geral', descricao: p.descricao || '', infoAdicional: p.info_adicional || '',
           preco: Number(p.preco) || 0, quantidade: Number(p.quantidade) || 0, estoqueMinimo: Number(p.estoque_minimo) || 0, fotoUrl: p.foto_url || '', fotoStoragePath: p.foto_path || '', status: p.status || 'ativo', _db: true,
+          grupos: Array.isArray(p.opcoes_grupos) ? p.opcoes_grupos : [],
         })));
+        state.variantes = dropOwn(state.variantes || []).concat((pv.data || []).map((v) => ({ id: v.id, companyId: v.company_id, productId: v.product_id, rotulo: v.rotulo, opcoes: v.opcoes || {}, quantidade: Number(v.quantidade) || 0, _db: true })));
         state.clientes = dropOwn(state.clientes).concat((cu.data || []).map((c) => ({ id: c.id, companyId: c.company_id, nome: c.nome, telefone: c.telefone || 'Não informado', observacoes: c.observacoes || '', _db: true })));
         const itemsBy = {};
-        (oi.data || []).forEach((i) => { (itemsBy[i.order_id] = itemsBy[i.order_id] || []).push({ produtoId: i.product_id, nome: i.produto_nome, quantidade: Number(i.quantidade) || 0, precoUnitario: Number(i.preco_unitario) || 0, adicionais: i.adicionais || [], observacao: i.observacao || '' }); });
+        (oi.data || []).forEach((i) => { (itemsBy[i.order_id] = itemsBy[i.order_id] || []).push({ produtoId: i.product_id, nome: i.produto_nome + (i.variacao ? ' — ' + i.variacao : ''), nomeBase: i.produto_nome, variacao: i.variacao || '', quantidade: Number(i.quantidade) || 0, precoUnitario: Number(i.preco_unitario) || 0, adicionais: i.adicionais || [], observacao: i.observacao || '' }); });
         state.pedidos = dropOwn(state.pedidos).concat((od.data || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((o) => ({
           id: o.id, numero: o.numero, companyId: o.company_id, clienteNome: o.cliente_nome || '', clienteTelefone: o.cliente_telefone || '', modalidade: o.modalidade, enderecoEntrega: o.endereco_entrega || '',
           formaPagamento: o.forma_pagamento || 'Pix', itens: itemsBy[o.id] || [], valorTotal: Number(o.total) || 0, status: o.status, data: dtLocal(o.created_at), mesa: o.mesa || '', origem: o.source,
@@ -2985,6 +2992,10 @@ ON CONFLICT (email) DO NOTHING;`;
       const m = String((err && (err.message || err.details)) || '');
       const map = [
         ['ESTOQUE_INSUFICIENTE', 'Algum item não está disponível na quantidade pedida. Ajuste o carrinho.'],
+        ['VARIACAO_OBRIGATORIA', 'Escolha as opções (tamanho, cor...) do produto antes de adicionar.'],
+        ['NOME_OBRIGATORIO', 'Informe seu nome para concluir o pedido.'],
+        ['TELEFONE_OBRIGATORIO', 'Informe seu telefone/WhatsApp com DDD para concluir o pedido.'],
+        ['VARIACAO_INVALIDA', 'Essa combinação não está mais disponível. Atualize a página.'],
         ['LOJA_SEM_PEDIDOS_ONLINE', 'Esta loja não está recebendo pedidos online no momento.'],
         ['LOJA_INDISPONIVEL', 'Esta loja não está disponível no momento.'],
         ['MODALIDADE_INDISPONIVEL', 'Esta forma de recebimento não está disponível nesta loja.'],
@@ -3007,11 +3018,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!sb) return { ok: false };
       try {
         const sel = (t) => sb.from(t).select('*').range(0, 4999);
-        const [cs, ps, ad, sv, po, rv, st, sp, pl, hs, bz] = await Promise.all([
+        const [cs, ps, ad, sv, po, rv, st, sp, pl, hs, bz, vp] = await Promise.all([
           sel('v_public_companies'), sel('v_public_products'), sel('v_public_addons'), sel('v_public_services'),
           sel('v_public_posts'), sel('v_public_reviews'), sel('v_public_site'), sel('v_public_ads_all'),
           sb.from('plans').select('*').order('ordem', { ascending: true }),
-          sel('v_public_time_slots'), sel('v_public_busy_slots'),
+          sel('v_public_time_slots'), sel('v_public_busy_slots'), sel('v_public_variants'),
         ]);
         if (cs.error) { console.warn('loadPublicData', cs.error.message); return { ok: false, error: cs.error.message }; }
         const stale = (arr) => arr.filter((x) => !(x && x._pub));
@@ -3063,7 +3074,9 @@ ON CONFLICT (email) DO NOTHING;`;
           id: p.id, companyId: p.company_id, codigo: p.codigo || '', nome: p.nome, categoria: p.categoria || 'Geral', descricao: p.descricao || '',
           infoAdicional: p.info_adicional || '', preco: Number(p.preco) || 0, fotoUrl: p.foto_url || '', status: 'ativo',
           quantidade: p.disponivel ? 999 : 0, estoqueMinimo: 0, ultimasUnidades: Boolean(p.ultimas_unidades), _pub: true,
+          grupos: Array.isArray(p.opcoes_grupos) ? p.opcoes_grupos : [],
         })));
+        state.variantes = stale(state.variantes || []).concat((vp.data || []).map((v) => ({ id: v.id, companyId: v.company_id, productId: v.product_id, rotulo: v.rotulo, opcoes: v.opcoes || {}, disponivel: v.disponivel !== false, _pub: true })));
         state.servicos = stale(state.servicos).concat((sv.data || []).map((s) => ({
           id: s.id, companyId: s.company_id, nome: s.nome, descricao: s.descricao || '', preco: Number(s.preco) || 0, duracaoMin: Number(s.duracao_min) || 0,
           fotoUrl: s.foto_url || '', ativo: true, _pub: true,
@@ -3140,6 +3153,10 @@ ON CONFLICT (email) DO NOTHING;`;
         showToast('Informe seu nome para concluir o pedido.', 'error');
         return;
       }
+      if (cliTel.replace(/\D/g, '').length < 10) {
+        showToast('Informe seu telefone/WhatsApp com DDD para concluir o pedido.', 'error');
+        return;
+      }
       if (modalidade === 'entrega' && !endereco) {
         showToast('Informe o endereço para entrega.', 'error');
         return;
@@ -3165,6 +3182,7 @@ ON CONFLICT (email) DO NOTHING;`;
       const itens = comp.items.map((i) => ({
         produto_id: i.produtoId, quantidade: i.quantidade, observacao: i.observacao || '',
         adicionais: (i.adicionais || []).map((a) => ({ id: a.id })),
+        ...(i.varianteId ? { variante_id: i.varianteId } : {}),
       }));
       const r = await sb.rpc('place_public_order', {
         p_codigo: emp.codigoExclusivo, p_cliente_nome: cliNome, p_cliente_tel: cliTel, p_modalidade: modalidade,
@@ -4363,7 +4381,7 @@ ON CONFLICT (email) DO NOTHING;`;
                                 ${esgotado ? 'disabled' : ''}
                                 onclick="openAddToCartFlow('${escapeHtml(emp.id)}','${escapeHtml(p.id)}')"
                               >
-                                ${esgotado ? 'Indisponível' : (isRestaurante ? '+ Escolher e Adicionar' : '+ Adicionar ao carrinho')}
+                                ${esgotado ? 'Indisponível' : ((p.grupos && p.grupos.length) ? 'Escolher opções' : (isRestaurante ? '+ Escolher e Adicionar' : '+ Adicionar ao carrinho'))}
                               </button>
                             </div>` : ''}
                           </div>
@@ -4494,6 +4512,7 @@ ON CONFLICT (email) DO NOTHING;`;
         ${permPed ? renderCartDrawer(emp, corB) : ''}
         ${renderCartConflictModal()}
         ${renderRestaurantOptionModal()}
+        ${renderVarPickModal()}
       `;
     }
 
@@ -4528,6 +4547,7 @@ ON CONFLICT (email) DO NOTHING;`;
                           <img src="${escapeHtml(it.fotoUrl)}" alt="${escapeHtml(it.nome)}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
                           <div style="flex:1;min-width:0;">
                             <strong style="font-size:13px;display:block;">${escapeHtml(it.nome)}</strong>
+                            ${it.variacao ? `<div style="font-size:11px;color:var(--slate-700);font-weight:600;">${escapeHtml(it.variacao)}</div>` : ''}
                             ${it.adicionais.length ? `<div style="font-size:11px;color:var(--blue-700);">+ ${escapeHtml(it.adicionais.map((a) => a.nome).join(', '))}</div>` : ''}
                             ${it.observacao ? `<div style="font-size:11px;color:var(--slate-500);">Obs: ${escapeHtml(it.observacao)}</div>` : ''}
                             <div style="font-size:12px;color:var(--slate-600);margin-top:2px;">Unit.: ${formatBRL(it.unitPrice)} • Subtotal: <strong>${formatBRL(it.lineSubtotal)}</strong></div>
@@ -4564,12 +4584,12 @@ ON CONFLICT (email) DO NOTHING;`;
 
                       <div class="grid-1 grid-2-sm" style="gap:8px;">
                         <div>
-                          <label class="label">Seu nome</label>
-                          <input id="cartCliNome" type="text" class="input" value="${escapeHtml(state.cart.clienteNome)}" oninput="state.cart.clienteNome=this.value;" placeholder="Nome completo" />
+                          <label class="label">Seu nome *</label>
+                          <input id="cartCliNome" type="text" required class="input" value="${escapeHtml(state.cart.clienteNome)}" oninput="state.cart.clienteNome=this.value;" placeholder="Nome completo" />
                         </div>
                         <div>
-                          <label class="label">WhatsApp</label>
-                          <input id="cartCliTel" type="text" class="input" value="${escapeHtml(state.cart.clienteTelefone)}" oninput="state.cart.clienteTelefone=this.value;" placeholder="(81) 99999-0000" />
+                          <label class="label">WhatsApp / telefone com DDD *</label>
+                          <input id="cartCliTel" type="tel" required inputmode="tel" class="input" value="${escapeHtml(state.cart.clienteTelefone)}" oninput="state.cart.clienteTelefone=this.value;" placeholder="(81) 99999-0000" />
                         </div>
                       </div>
 
@@ -4682,6 +4702,240 @@ ON CONFLICT (email) DO NOTHING;`;
           </div>
         </div>
       `;
+    }
+
+    // =========================================================================
+    // FASE 13 — OPÇÕES DO PRODUTO (tamanho, cor, sabor...) com estoque por combinação
+    // =========================================================================
+    function varsDe(produtoId) { return (state.variantes || []).filter((v) => v.productId === produtoId); }
+    function varDisponivel(v, emp) { return v.disponivel !== undefined ? v.disponivel !== false : ((Number(v.quantidade) || 0) > 0 || Boolean(emp && emp.permiteEncomenda)); }
+
+    function varDraftReset(key) { if (ui.varDrafts) delete ui.varDrafts[key]; }
+    function varDraftGet(key) {
+      ui.varDrafts = ui.varDrafts || {};
+      if (ui.varDrafts[key]) return ui.varDrafts[key];
+      let d = { ativo: false, grupos: [], qtds: {} };
+      if (key !== 'new') {
+        const p = state.produtos.find((x) => x.id === key);
+        if (p && Array.isArray(p.grupos) && p.grupos.length) {
+          d.ativo = true;
+          d.grupos = p.grupos.map((g) => ({ nome: g.nome, valores: (g.valores || []).join(', ') }));
+          varsDe(p.id).forEach((v) => { d.qtds[v.rotulo] = v.quantidade; });
+        }
+      }
+      ui.varDrafts[key] = d;
+      return d;
+    }
+    function varQtdRO(key) { return varDraftGet(key).ativo ? 'readonly title="Calculado pela soma das combinações"' : ''; }
+
+    // Lê os grupos digitados e monta todas as combinações (produto cartesiano).
+    function varCombos(d) {
+      const grupos = [];
+      for (const g of d.grupos) {
+        const nome = String(g.nome || '').trim();
+        const valores = Array.from(new Set(String(g.valores || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)));
+        if (!nome && !valores.length) continue;
+        if (!nome) return { ok: false, erro: 'Dê um nome a cada grupo de opções (ex.: Tamanho).' };
+        if (nome.length > 40) return { ok: false, erro: 'Nome de grupo muito longo.' };
+        if (!valores.length) return { ok: false, erro: `Informe os valores do grupo "${nome}" separados por vírgula (ex.: P, M, G).` };
+        if (valores.length > 30) return { ok: false, erro: `O grupo "${nome}" tem valores demais (máximo 30).` };
+        if (valores.some((v) => v.length > 40)) return { ok: false, erro: 'Valor de opção muito longo.' };
+        if (grupos.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) return { ok: false, erro: `O grupo "${nome}" está repetido.` };
+        grupos.push({ nome, valores });
+      }
+      if (!grupos.length) return { ok: false, erro: 'Informe ao menos um grupo de opções (ex.: Tamanho: P, M, G) ou desmarque "Este produto tem opções".' };
+      if (grupos.length > 4) return { ok: false, erro: 'Use no máximo 4 grupos de opções.' };
+      let combos = [{ partes: [], opcoes: {} }];
+      for (const g of grupos) {
+        const prox = [];
+        for (const c of combos) for (const v of g.valores) prox.push({ partes: c.partes.concat(v), opcoes: Object.assign({}, c.opcoes, { [g.nome]: v }) });
+        combos = prox;
+        if (combos.length > 300) return { ok: false, erro: 'Combinações demais (máximo 300). Reduza as opções.' };
+      }
+      return { ok: true, grupos, combos: combos.map((c) => ({ rotulo: c.partes.join(' / '), opcoes: c.opcoes })) };
+    }
+
+    function varEditorInner(key) {
+      const d = varDraftGet(key);
+      const sug = '<datalist id="varSug"><option value="Tamanho"><option value="Cor"><option value="Sabor"><option value="Voltagem"><option value="Modelo"></datalist>';
+      return `<div style="border:1px dashed var(--slate-300);border-radius:12px;padding:12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+          <input id="varAtivo" type="checkbox" ${d.ativo ? 'checked' : ''} onchange="varToggle('${key}', this.checked)" /> Este produto tem opções para o cliente escolher (tamanho, cor, sabor...)
+        </label>
+        ${d.ativo ? `<div style="margin-top:10px;">
+          <div style="font-size:12px;color:var(--slate-600);margin-bottom:8px;">Crie um grupo para cada tipo de opção e escreva os valores separados por vírgula. Abaixo você informa a quantidade que tem de cada combinação.</div>
+          ${sug}
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${d.grupos.map((g, i) => `<div style="display:flex;gap:8px;align-items:center;">
+              <input class="input" list="varSug" style="flex:1;min-width:0;" maxlength="40" placeholder="Grupo (ex.: Tamanho)" value="${escapeHtml(g.nome)}" oninput="varSetGrupo('${key}',${i},'nome',this.value)" />
+              <input class="input" style="flex:2;min-width:0;" maxlength="300" placeholder="Valores: P, M, G" value="${escapeHtml(g.valores)}" oninput="varSetGrupo('${key}',${i},'valores',this.value)" />
+              <button type="button" class="btn btn-outline btn-sm" title="Remover grupo" onclick="varRemGrupo('${key}',${i})">✕</button>
+            </div>`).join('')}
+          </div>
+          ${d.grupos.length < 4 ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="varAddGrupo('${key}')">+ Adicionar grupo</button>` : ''}
+          <div id="varGrid-${key}" style="margin-top:12px;">${varGridInner(key)}</div>
+        </div>` : ''}
+      </div>`;
+    }
+    function varGridInner(key) {
+      const d = varDraftGet(key);
+      const c = varCombos(d);
+      if (!c.ok) return `<div style="font-size:12px;color:var(--slate-500);">${escapeHtml(c.erro)}</div>`;
+      const tot = c.combos.reduce((s, x) => s + (Math.max(0, Math.floor(Number(d.qtds[x.rotulo]) || 0))), 0);
+      return `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Quantidade de cada combinação <span style="font-weight:400;color:var(--slate-500);">(${c.combos.length} combinações • total ${tot} un.)</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:320px;overflow:auto;">
+          ${c.combos.map((x) => `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--slate-200);border-radius:10px;padding:6px 10px;font-size:13px;">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(x.rotulo)}</span>
+            <input type="number" min="0" class="input" style="width:78px;padding:4px 8px;" value="${escapeHtml(String(d.qtds[x.rotulo] ?? 0))}" oninput="varSetQtd('${key}', this.dataset.r, this.value)" data-r="${escapeHtml(x.rotulo)}" />
+          </label>`).join('')}
+        </div>`;
+    }
+    function varSyncQtdCampo(key) {
+      const d = varDraftGet(key);
+      const c = varCombos(d);
+      const tot = c.ok ? c.combos.reduce((s, x) => s + Math.max(0, Math.floor(Number(d.qtds[x.rotulo]) || 0)), 0) : null;
+      const campo = document.getElementById(key === 'new' ? 'prQtd' : 'epQtd');
+      if (!campo) return;
+      if (d.ativo) {
+        campo.readOnly = true;
+        if (tot !== null) { campo.value = String(tot); if (key === 'new') { ui.newProdDraft = ui.newProdDraft || {}; ui.newProdDraft.prQtd = String(tot); } else if (ui.editProd) ui.editProd.draft.quantidade = String(tot); }
+      } else campo.readOnly = false;
+    }
+    function varRerender(key) {
+      const box = document.getElementById('varBox-' + key); if (!box) return;
+      box.innerHTML = varEditorInner(key);
+      varSyncQtdCampo(key);
+    }
+    function varGridRefresh(key) {
+      const g = document.getElementById('varGrid-' + key); if (g) g.innerHTML = varGridInner(key);
+      varSyncQtdCampo(key);
+    }
+    function varToggle(key, on) {
+      const d = varDraftGet(key);
+      d.ativo = Boolean(on);
+      if (d.ativo && !d.grupos.length) d.grupos = [{ nome: 'Tamanho', valores: '' }];
+      varRerender(key);
+    }
+    function varSetGrupo(key, i, campo, valor) { const d = varDraftGet(key); if (d.grupos[i]) d.grupos[i][campo] = valor; varGridRefresh(key); }
+    function varAddGrupo(key) { const d = varDraftGet(key); if (d.grupos.length < 4) d.grupos.push({ nome: '', valores: '' }); varRerender(key); }
+    function varRemGrupo(key, i) { const d = varDraftGet(key); d.grupos.splice(i, 1); varRerender(key); }
+    function varSetQtd(key, rotulo, valor) {
+      const d = varDraftGet(key);
+      d.qtds[rotulo] = valor;
+      const c = varCombos(d);
+      const tot = c.ok ? c.combos.reduce((s, x) => s + Math.max(0, Math.floor(Number(d.qtds[x.rotulo]) || 0)), 0) : 0;
+      const cab = document.querySelector('#varGrid-' + key + ' div'); if (cab && c.ok) cab.innerHTML = `Quantidade de cada combinação <span style="font-weight:400;color:var(--slate-500);">(${c.combos.length} combinações • total ${tot} un.)</span>`;
+      varSyncQtdCampo(key);
+    }
+
+    async function varSalvar(productId, draft) {
+      const sb = getSupabaseClient();
+      if (!sb) return { ok: false, msg: 'Sem conexão com o banco.' };
+      let grupos = [], variantes = [];
+      if (draft.ativo) {
+        const c = varCombos(draft);
+        if (!c.ok) return { ok: false, msg: c.erro };
+        grupos = c.grupos;
+        variantes = c.combos.map((x) => ({ rotulo: x.rotulo, opcoes: x.opcoes, quantidade: Math.max(0, Math.floor(Number(draft.qtds[x.rotulo]) || 0)) }));
+      }
+      const r = await sb.rpc('save_product_variants', { p_product: productId, p_grupos: grupos, p_variantes: variantes });
+      if (r.error) {
+        const m = String(r.error.message || '');
+        return { ok: false, msg: /save_product_variants|schema cache|does not exist/i.test(m) ? 'falta rodar o SQL 15 (wg_15_variacoes_produto.sql) no Supabase.' : opErrMsg(r.error) };
+      }
+      return { ok: true };
+    }
+
+    // linhas por combinação na aba Estoque
+    function varLinhasEstoqueHtml(p) {
+      const vs = varsDe(p.id);
+      if (!vs.length) return '';
+      return vs.map((v) => `<tr style="background:var(--slate-50);">
+        <td style="padding-left:26px;font-size:13px;">↳ ${escapeHtml(v.rotulo)}</td>
+        <td><strong>${escapeHtml(v.quantidade)} un.</strong></td>
+        <td>${v.quantidade <= 0 ? '<span class="badge badge-red">Zerado</span>' : v.quantidade <= p.estoqueMinimo ? '<span class="badge badge-amber">Baixo</span>' : '<span class="badge badge-green">Normal</span>'}</td>
+        <td style="white-space:nowrap;"><button type="button" class="btn btn-primary btn-sm" onclick="reporVariante('${escapeHtml(v.id)}', 5)">+5</button> <button type="button" class="btn btn-outline btn-sm" onclick="reporVariante('${escapeHtml(v.id)}', -1)">−1</button></td>
+      </tr>`).join('');
+    }
+    async function reporVariante(varId, delta) {
+      if (!canAccessTab('estoque') && !canAccessTab('produtos')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+      const r = await getSupabaseClient().rpc('adjust_variant_stock', { p_variant: varId, p_delta: delta });
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      await opDone('Estoque atualizado.');
+    }
+
+    // campo de item do painel (Novo pedido / Nova venda): mostra as combinações do produto digitado
+    function varSelectRefresh(prefix, m) {
+      const sel = document.getElementById(prefix + 'Var'); if (!sel) return;
+      const emp = getActiveCompany();
+      const prod = m && m.tipo === 'produto' ? state.produtos.find((x) => x.id === m.id) : null;
+      if (!prod || !Array.isArray(prod.grupos) || !prod.grupos.length) { sel.style.display = 'none'; sel.innerHTML = ''; sel.required = false; return; }
+      const vs = varsDe(prod.id);
+      sel.innerHTML = '<option value="">Escolha a opção...</option>' + vs.map((v) => { const ok = varDisponivel(v, emp); return `<option value="${escapeHtml(v.id)}" ${ok ? '' : 'disabled'}>${escapeHtml(v.rotulo)}${ok ? '' : ' (esgotado)'}</option>`; }).join('');
+      sel.style.display = ''; sel.required = true;
+    }
+
+    // seletor do cliente no site da loja
+    function varPickCombo(vp, prod) {
+      const faltam = prod.grupos.filter((g) => !vp.sel[g.nome]);
+      if (faltam.length) return null;
+      return varsDe(prod.id).find((v) => prod.grupos.every((g) => v.opcoes && v.opcoes[g.nome] === vp.sel[g.nome])) || null;
+    }
+    function varPickSelect(gi, vi) {
+      const vp = ui.varPick; if (!vp) return;
+      const prod = state.produtos.find((p) => p.id === vp.produtoId); if (!prod) return;
+      const g = prod.grupos[gi]; const val = g && g.valores[vi]; if (val === undefined) return;
+      if (vp.sel[g.nome] === val) delete vp.sel[g.nome]; else vp.sel[g.nome] = val;
+      renderApp();
+    }
+    function renderVarPickModal() {
+      const vp = ui.varPick; if (!vp) return '';
+      const emp = state.empresas.find((e) => e.id === vp.companyId);
+      const prod = state.produtos.find((p) => p.id === vp.produtoId);
+      if (!emp || !prod) return '';
+      const vs = varsDe(prod.id);
+      const corB = emp.corBotoes || '#2563eb';
+      const adds = emp.categoria === 'restaurante' && Array.isArray(emp.adicionaisDisponiveis) ? emp.adicionaisDisponiveis : [];
+      const combo = varPickCombo(vp, prod);
+      const comboOk = combo && varDisponivel(combo, emp);
+      return `<div class="cart-drawer-backdrop" style="align-items:center;justify-content:center;padding:16px;">
+        <div class="card" style="max-width:460px;width:100%;padding:22px;max-height:92vh;overflow:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px;">
+            <div><h3 style="margin:0;font-size:17px;font-weight:800;">${escapeHtml(prod.nome)}</h3><div style="font-size:14px;font-weight:800;color:var(--blue-600);">${formatBRL(prod.preco)}</div></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="ui.varPick=null; renderApp();">✕</button>
+          </div>
+          ${prod.grupos.map((g, gi) => `<div style="margin-bottom:12px;">
+            <label class="label">${escapeHtml(g.nome)}${vp.sel[g.nome] ? ': <strong>' + escapeHtml(vp.sel[g.nome]) + '</strong>' : ''}</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${g.valores.map((val, vi) => {
+                const selecionado = vp.sel[g.nome] === val;
+                const tentativa = Object.assign({}, vp.sel, { [g.nome]: val });
+                const possivel = vs.some((v) => varDisponivel(v, emp) && Object.keys(tentativa).every((k) => v.opcoes && v.opcoes[k] === tentativa[k]));
+                return `<button type="button" ${possivel ? '' : 'disabled'} onclick="varPickSelect(${gi},${vi})" style="min-width:46px;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:${possivel ? 'pointer' : 'not-allowed'};border:2px solid ${selecionado ? escapeHtml(corB) : 'var(--slate-200)'};background:${selecionado ? escapeHtml(corB) : '#fff'};color:${selecionado ? '#fff' : (possivel ? 'var(--slate-800)' : 'var(--slate-400)')};${possivel ? '' : 'text-decoration:line-through;'}">${escapeHtml(val)}</button>`;
+              }).join('')}
+            </div>
+          </div>`).join('')}
+          ${adds.length ? `<div style="margin-bottom:12px;"><label class="label">Adicionais opcionais</label><div style="display:flex;flex-direction:column;gap:6px;">${adds.map((ad) => `<label style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--slate-200);border-radius:10px;font-size:13px;cursor:pointer;"><span><input id="vpAdd-${escapeHtml(ad.id)}" type="checkbox" style="margin-right:6px;" /> ${escapeHtml(ad.nome)}</span><strong>+${formatBRL(ad.preco)}</strong></label>`).join('')}</div></div>` : ''}
+          <div class="grid-1 grid-2-sm" style="gap:10px;margin-bottom:12px;">
+            <div><label class="label">Quantidade</label><input id="vpQtd" type="number" class="input" min="1" value="${escapeHtml(vp.qtd)}" oninput="ui.varPick.qtd=this.value" /></div>
+            <div><label class="label">Observação (opcional)</label><input id="vpObs" type="text" class="input" maxlength="200" value="${escapeHtml(vp.obs)}" oninput="ui.varPick.obs=this.value" /></div>
+          </div>
+          ${combo && !comboOk ? '<div style="font-size:12px;color:var(--red-600);margin-bottom:8px;">Essa combinação está esgotada.</div>' : ''}
+          <button type="button" class="btn btn-primary" style="width:100%;background:${escapeHtml(corB)};" ${comboOk ? '' : 'disabled'} onclick="varPickConfirmar()">${comboOk ? 'Adicionar ao carrinho' : 'Escolha todas as opções'}</button>
+        </div></div>`;
+    }
+    function varPickConfirmar() {
+      const vp = ui.varPick; if (!vp) return;
+      const emp = state.empresas.find((e) => e.id === vp.companyId);
+      const prod = state.produtos.find((p) => p.id === vp.produtoId);
+      if (!emp || !prod) return;
+      const combo = varPickCombo(vp, prod);
+      if (!combo || !varDisponivel(combo, emp)) { showToast('Escolha uma combinação disponível.', 'error'); return; }
+      const adds = [];
+      (emp.adicionaisDisponiveis || []).forEach((ad) => { const chk = document.getElementById('vpAdd-' + ad.id); if (chk && chk.checked) adds.push({ id: ad.id, nome: ad.nome, preco: Number(ad.preco) || 0 }); });
+      const qty = Math.max(1, Math.floor(Number(vp.qtd) || 1));
+      ui.varPick = null;
+      addItemToCart(emp.id, { produtoId: prod.id, nome: prod.nome, precoUnitario: Number(prod.preco) || 0, fotoUrl: prod.fotoUrl, quantidade: qty, adicionais: adds, observacao: String(vp.obs || '').trim(), varianteId: combo.id, variacao: combo.rotulo });
     }
 
     function renderAuthView() {
@@ -5077,7 +5331,7 @@ ON CONFLICT (email) DO NOTHING;`;
         .filter((p) => p.companyId === emp.id && p.status === 'Pago')
         .forEach((ped) => {
           (ped.itens || []).forEach((it) => {
-            rankingMap[it.nome] = (rankingMap[it.nome] || 0) + (Number(it.quantidade) || 1);
+            rankingMap[it.nomeBase || it.nome] = (rankingMap[it.nomeBase || it.nome] || 0) + (Number(it.quantidade) || 1);
           });
         });
       const topProdutos = Object.entries(rankingMap).map(([nome, un]) => ({ nome, un })).sort((a, b) => b.un - a.un).slice(0, 5);
@@ -5272,11 +5526,12 @@ ON CONFLICT (email) DO NOTHING;`;
                 <div><label class="label">Preço (R$)</label><input id="prPreco" type="number" step="0.01" min="0" class="input" required placeholder="0,00" value="${dv('prPreco','')}" oninput="ui.newProdDraft.prPreco=this.value" /></div>
               </div>
               <div class="grid-1 grid-2-sm" style="gap:10px;">
-                <div><label class="label">Quantidade inicial em estoque</label><input id="prQtd" type="number" min="0" class="input" required value="${dv('prQtd','10')}" oninput="ui.newProdDraft.prQtd=this.value" /></div>
+                <div><label class="label">Quantidade inicial em estoque</label><input id="prQtd" type="number" min="0" class="input" required value="${dv('prQtd','10')}" ${varQtdRO('new')} oninput="ui.newProdDraft.prQtd=this.value" /></div>
                 <div><label class="label">Descrição curta</label><input id="prDesc" type="text" class="input" placeholder="Detalhes do item para o site público..." value="${dv('prDesc','')}" oninput="ui.newProdDraft.prDesc=this.value" /></div>
               </div>
               <div><label class="label">Mais informações (opcional)</label><textarea id="prInfo" class="textarea" rows="4" maxlength="800" placeholder="Ex.:&#10;Cores: preto, branco, azul&#10;Tamanhos disponíveis: P, M, G, GG&#10;Tecido: algodão" oninput="ui.newProdDraft.prInfo=this.value">${dv('prInfo','')}</textarea>
                 <div style="font-size:11px;color:var(--slate-500);margin-top:3px;">Aparece no card do produto no site da loja. Use uma linha para cada informação (cor, tamanho, garantia...).</div></div>
+              <div id="varBox-new">${varEditorInner('new')}</div>
               ${renderImageUploadField(slotId, 'Foto do produto (galeria ou computador)', 'produtos')}
               ${ui.newProdUploadError ? `<div style="background:var(--red-100);color:var(--red-600);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;">
                 <strong>Falha ao enviar a imagem ao Supabase Storage.</strong><br/>${escapeHtml(ui.newProdUploadError)}<br/>
@@ -5358,6 +5613,8 @@ ON CONFLICT (email) DO NOTHING;`;
       const preco = Number(val('prPreco')) || 0;
       const qtd = Math.max(0, Number(val('prQtd')) || 0);
 
+      const vdNovo = varDraftGet('new');
+      if (vdNovo.ativo) { const vc = varCombos(vdNovo); if (!vc.ok) { showToast(vc.erro, 'error'); return; } }
       let fotoUrl = '';
       let storagePath = '';
       if (ui.newProdFile) {
@@ -5388,8 +5645,12 @@ ON CONFLICT (email) DO NOTHING;`;
           company_id: emp.id, codigo: String(val('prCod')).trim(), nome, categoria: String(val('prCat')).trim() || 'Geral', preco, quantidade: qtd, estoque_minimo: 5,
           descricao: String(val('prDesc')).trim(), info_adicional: String(val('prInfo')).trim(),
           foto_url: fotoUrl || generateSVGDataUri('#eff6ff', '#1e40af', nome, 320, 220), foto_path: storagePath, status: 'ativo',
-        });
+        }).select('id').single();
         if (ins.error) { showToast(dbErrMsg(ins.error), 'error'); return; }
+        if (vdNovo.ativo && ins.data) {
+          const rv = await varSalvar(ins.data.id, vdNovo);
+          if (!rv.ok) showToast('Produto cadastrado, mas as opções não foram salvas: ' + rv.msg + ' Abra "Editar" no produto para tentar de novo.', 'error');
+        }
       }
       // Limpa o formulário SOMENTE após sucesso
       if (ui.newProdImgUrl && String(ui.newProdImgUrl).startsWith('blob:')) {
@@ -5399,6 +5660,7 @@ ON CONFLICT (email) DO NOTHING;`;
       ui.newProdImgPath = '';
       ui.newProdFile = null;
       ui.newProdDraft = {};
+      varDraftReset('new');
       ui.newProdUploadError = '';
       await refreshAll();
       showToast('Produto cadastrado e publicado na loja!');
@@ -5409,6 +5671,7 @@ ON CONFLICT (email) DO NOTHING;`;
     function iniciarEdicaoProduto(prodId) {
       const p = state.produtos.find((x) => x.id === prodId);
       if (!p) return;
+      varDraftReset(prodId);
       ui.editProd = {
         id: p.id,
         draft: {
@@ -5427,6 +5690,7 @@ ON CONFLICT (email) DO NOTHING;`;
       if (ui.editProd && ui.editProd.imgUrl && String(ui.editProd.imgUrl).startsWith('blob:')) {
         try { URL.revokeObjectURL(ui.editProd.imgUrl); } catch (e) {}
       }
+      if (ui.editProd) varDraftReset(ui.editProd.id);
       ui.editProd = null;
       renderApp();
     }
@@ -5467,7 +5731,7 @@ ON CONFLICT (email) DO NOTHING;`;
               <div><label class="label">Preço (R$)</label><input id="epPreco" type="number" step="0.01" min="0" class="input" required value="${f('preco','')}" ${set('preco')} /></div>
             </div>
             <div class="grid-1 grid-2-sm" style="gap:10px;">
-              <div><label class="label">Quantidade em estoque</label><input id="epQtd" type="number" min="0" class="input" required value="${f('quantidade','0')}" ${set('quantidade')} />
+              <div><label class="label">Quantidade em estoque</label><input id="epQtd" type="number" min="0" class="input" required value="${f('quantidade','0')}" ${varQtdRO(p.id)} ${set('quantidade')} />
                 <div style="font-size:11px;color:var(--slate-500);margin-top:3px;">Alterar a quantidade gera um ajuste no histórico de estoque (atual: ${escapeHtml(p.quantidade)}).</div></div>
               <div><label class="label">Estoque mínimo (alerta)</label><input id="epMin" type="number" min="0" class="input" value="${f('estoqueMinimo','5')}" ${set('estoqueMinimo')} /></div>
             </div>
@@ -5480,6 +5744,7 @@ ON CONFLICT (email) DO NOTHING;`;
               <input id="epUltimas" type="checkbox" style="margin-top:3px;" ${d.ultimas ? 'checked' : ''} onchange="ui.editProd.draft.ultimas=this.checked" />
               <span>Marcar como “Últimas unidades!” (campanha de queima)<br/><span style="font-weight:400;font-size:11px;color:var(--slate-500);">O selo só aparece no site se a divulgação estiver ativada na aba Estoque. A quantidade nunca é exibida.</span></span>
             </label>
+            <div id="varBox-${escapeHtml(p.id)}">${varEditorInner(p.id)}</div>
             ${renderImageUploadField(slotId, 'Trocar imagem (opcional)', 'produtos')}
             ${ed.error ? `<div style="background:var(--red-100);color:var(--red-600);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;">
               <strong>Falha ao enviar a imagem ao Supabase Storage.</strong><br/>${escapeHtml(ed.error)}<br/>Seus dados foram preservados e o produto NÃO foi alterado.
@@ -5510,6 +5775,8 @@ ON CONFLICT (email) DO NOTHING;`;
         showToast('Verifique nome, preço e quantidade.', 'error');
         return;
       }
+      const vdEd = varDraftGet(p.id);
+      if (vdEd.ativo) { const vc = varCombos(vdEd); if (!vc.ok) { showToast(vc.erro, 'error'); return; } }
       let fotoUrl = p.fotoUrl, fotoStoragePath = p.fotoStoragePath || '';
       if (ed.file) {
         ed.saving = true; ed.error = ''; renderApp();
@@ -5527,15 +5794,21 @@ ON CONFLICT (email) DO NOTHING;`;
       }
       {
         const sb = getSupabaseClient();
-        const up = await sb.from('products').update({
-          codigo: String(d.codigo || '').trim(), nome, categoria: String(d.categoria || '').trim() || 'Geral', preco, quantidade: novaQtd,
+        const tinhaOpcoes = Array.isArray(p.grupos) && p.grupos.length > 0;
+        if (vdEd.ativo || tinhaOpcoes) {
+          const rv = await varSalvar(p.id, vdEd);
+          if (!rv.ok) { showToast('As opções não foram salvas: ' + rv.msg, 'error'); return; }
+        }
+        const up = await sb.from('products').update(Object.assign({
+          codigo: String(d.codigo || '').trim(), nome, categoria: String(d.categoria || '').trim() || 'Geral', preco,
           estoque_minimo: Math.max(0, Number(d.estoqueMinimo) || 0), descricao: String(d.descricao || '').trim(), info_adicional: String(d.infoAdicional || '').trim(),
           foto_url: fotoUrl, foto_path: fotoStoragePath, status: d.ativo ? 'ativo' : 'inativo',
-        }).eq('id', p.id).eq('company_id', emp.id);
+        }, vdEd.ativo ? {} : { quantidade: novaQtd })).eq('id', p.id).eq('company_id', emp.id);
         if (up.error) { showToast(dbErrMsg(up.error), 'error'); return; }
       }
       if (ed.imgUrl && String(ed.imgUrl).startsWith('blob:')) { try { URL.revokeObjectURL(ed.imgUrl); } catch (e) {} }
       ui.editProd = null;
+      varDraftReset(p.id);
       await refreshAll();
       showToast('Produto atualizado!');
       renderApp();
@@ -5638,8 +5911,8 @@ ON CONFLICT (email) DO NOTHING;`;
                         <td><strong>${escapeHtml(p.nome)}</strong> <span style="font-size:11px;color:var(--slate-400);">(${escapeHtml(p.codigo)})</span></td>
                         <td><strong>${escapeHtml(p.quantidade)} un.</strong></td>
                         <td>${p.quantidade <= 0 ? '<span class="badge badge-red">Zerado</span>' : baixo ? '<span class="badge badge-amber">Baixo</span>' : '<span class="badge badge-green">Normal</span>'}</td>
-                        <td><button type="button" class="btn btn-primary btn-sm" onclick="reporEstoque('${escapeHtml(p.id)}', 5)">+5 un.</button></td>
-                      </tr>
+                        <td>${varsDe(p.id).length ? '<span style="font-size:11px;color:var(--slate-500);">repor por combinação ↓</span>' : `<button type="button" class="btn btn-primary btn-sm" onclick="reporEstoque('${escapeHtml(p.id)}', 5)">+5 un.</button>`}</td>
+                      </tr>${varLinhasEstoqueHtml(p)}
                     `;
                   }).join('')}
                 </tbody>
@@ -6529,8 +6802,10 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!prod) { showToast('Escolha um produto.', 'error'); return; }
       const qtd = Math.max(1, Math.floor(Number(d.novo.qtd) || 1));
       const adds = (emp.adicionaisDisponiveis || []).filter((a) => d.novo.adds.includes(a.id)).map((a) => ({ id: a.id, nome: a.nome, preco: Number(a.preco) || 0 }));
-      d.itens.push({ produtoId: prod.id, qtd, obs: String(d.novo.obs || '').trim(), adicionais: adds });
-      d.novo = { produtoId: d.novo.produtoId, qtd: 1, obs: '', adds: [] };
+      if (Array.isArray(prod.grupos) && prod.grupos.length && !d.novo.varianteId) { showToast('Escolha a opção (tamanho, cor...) do produto.', 'error'); return; }
+      const vInfo = d.novo.varianteId ? state.variantes.find((v) => v.id === d.novo.varianteId) : null;
+      d.itens.push({ produtoId: prod.id, qtd, obs: String(d.novo.obs || '').trim(), adicionais: adds, varianteId: d.novo.varianteId || '', variacao: vInfo ? vInfo.rotulo : '' });
+      d.novo = { produtoId: d.novo.produtoId, qtd: 1, obs: '', adds: [], varianteId: '' };
       renderApp();
     }
 
@@ -6653,13 +6928,14 @@ ON CONFLICT (email) DO NOTHING;`;
         </div>
         <div style="border:1px dashed var(--slate-300);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
           <div class="grid-1 grid-2-sm" style="gap:8px;">
-            <select id="pmProd" class="select" onchange="getMesaDraft().novo.produtoId=this.value">${prods.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === d.novo.produtoId ? 'selected' : ''}>${escapeHtml(p.nome)}</option>`).join('')}</select>
+            <select id="pmProd" class="select" onchange="getMesaDraft().novo.produtoId=this.value; getMesaDraft().novo.varianteId=''; renderApp();">${prods.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === d.novo.produtoId ? 'selected' : ''}>${escapeHtml(p.nome)}</option>`).join('')}</select>
+            ${varsDe(d.novo.produtoId).length ? `<select id="pmVar" class="select" onchange="getMesaDraft().novo.varianteId=this.value"><option value="">Escolha a opção...</option>${varsDe(d.novo.produtoId).map((v) => `<option value="${escapeHtml(v.id)}" ${v.id === d.novo.varianteId ? 'selected' : ''}>${escapeHtml(v.rotulo)}</option>`).join('')}</select>` : ''}
             <div style="display:flex;gap:8px;"><input id="pmQtd" type="number" min="1" class="input" style="width:90px;" value="${escapeHtml(d.novo.qtd)}" oninput="getMesaDraft().novo.qtd=this.value" /><input id="pmItemObs" class="input" placeholder="Obs. do item (sem cebola...)" value="${escapeHtml(d.novo.obs)}" oninput="getMesaDraft().novo.obs=this.value" /></div>
           </div>
           ${adds.length ? `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;">${adds.map((a) => `<label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" ${d.novo.adds.includes(a.id) ? 'checked' : ''} onchange="pedidoMesaToggleAdd('${escapeHtml(a.id)}', this.checked)" /> ${escapeHtml(a.nome)} (+${formatBRL(a.preco)})</label>`).join('')}</div>` : ''}
           <button type="button" class="btn btn-outline btn-sm" style="align-self:flex-start;" onclick="pedidoMesaAdicionarItem()">+ Adicionar item</button>
         </div>
-        ${d.itens.length ? `<ul id="pmItens" style="margin:10px 0 0;padding-left:18px;font-size:13px;">${d.itens.map((it, i) => `<li>${escapeHtml(it.qtd)}x ${escapeHtml(nomeProd(it.produtoId))}${it.adicionais.length ? ' + ' + escapeHtml(it.adicionais.map((a) => a.nome).join(', ')) : ''}${it.obs ? ' — ' + escapeHtml(it.obs) : ''} <button type="button" class="btn btn-outline btn-sm" style="padding:0 6px;" onclick="pedidoMesaRemoverItem(${i})">✕</button></li>`).join('')}</ul>` : ''}
+        ${d.itens.length ? `<ul id="pmItens" style="margin:10px 0 0;padding-left:18px;font-size:13px;">${d.itens.map((it, i) => `<li>${escapeHtml(it.qtd)}x ${escapeHtml(nomeProd(it.produtoId))}${it.variacao ? ' — ' + escapeHtml(it.variacao) : ''}${it.adicionais.length ? ' + ' + escapeHtml(it.adicionais.map((a) => a.nome).join(', ')) : ''}${it.obs ? ' — ' + escapeHtml(it.obs) : ''} <button type="button" class="btn btn-outline btn-sm" style="padding:0 6px;" onclick="pedidoMesaRemoverItem(${i})">✕</button></li>`).join('')}</ul>` : ''}
         <button type="button" id="pmEnviar" class="btn btn-primary" style="margin-top:12px;" onclick="lancarPedidoMesa()">Enviar para a cozinha</button>
       </div>`;
     }
@@ -8554,6 +8830,10 @@ ${(() => {
       const m = String((err && err.message) || '');
       const map = [
         ['ESTOQUE_INSUFICIENTE', 'Estoque insuficiente para algum item. Ajuste a quantidade.'],
+        ['VARIACAO_OBRIGATORIA', 'Escolha o tamanho/cor (opções) do produto.'],
+        ['VARIACAO_INVALIDA', 'Essa combinação não existe mais para o produto.'],
+        ['GRUPOS_DEMAIS', 'Use no máximo 4 grupos de opções (ex.: Tamanho, Cor).'],
+        ['VARIACOES_DEMAIS', 'Combinações demais (máximo 300). Reduza as opções.'],
         ['EMPRESA_SUSPENSA', 'Assinatura inválida ou empresa suspensa: o painel está somente para consulta.'],
         ['STATUS_BLOQUEADO', 'Pedido pago ou cancelado: o status está bloqueado.'],
         ['STATUS_NAO_CANCELAVEL', 'Este pedido não pode mais ser cancelado.'],
@@ -8644,7 +8924,7 @@ ${(() => {
       const mesa = String(d.mesa || '').trim();
       if (!mesa) { showToast('Informe a mesa ou o nome do cliente.', 'error'); return; }
       if (d.itens.length === 0) { showToast('Adicione ao menos um item.', 'error'); return; }
-      const itens = d.itens.map((it) => ({ produto_id: it.produtoId, quantidade: it.qtd, observacao: it.obs || '', adicionais: (it.adicionais || []).map((a) => ({ id: a.id })) }));
+      const itens = d.itens.map((it) => ({ produto_id: it.produtoId, quantidade: it.qtd, observacao: it.obs || '', adicionais: (it.adicionais || []).map((a) => ({ id: a.id })), ...(it.varianteId ? { variante_id: it.varianteId } : {}) }));
       const r = await opRpc('create_order', {
         p_company: emp.id, p_source: 'mesa', p_modalidade: 'mesa', p_mesa: mesa, p_cliente_nome: /^\d+$/.test(mesa) ? 'Mesa ' + mesa : mesa,
         p_cliente_tel: '', p_endereco: '', p_pagamento: 'Na mesa', p_obs: String(d.obs || '').trim(), p_itens: itens,
@@ -9408,6 +9688,7 @@ ${(() => {
         <input id="${prefix}Prod" class="input" list="${prefix}List" required maxlength="120" autocomplete="off" placeholder="Digite ou escolha produto/serviço" aria-label="Produto ou serviço" style="flex:2;min-width:0;" oninput="itemAutoPreco('${prefix}')" />
         <datalist id="${prefix}List">${cat.map((c) => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.r)} • ${escapeHtml(formatBRL(c.preco))}</option>`).join('')}</datalist>
         <input id="${prefix}Preco" type="number" step="0.01" min="0" class="input" placeholder="Preço (R$)" aria-label="Preço" style="flex:1;min-width:92px;" />
+        <select id="${prefix}Var" class="select" aria-label="Opção do produto" style="display:none;flex:1;min-width:120px;"></select>
       </div>`;
     }
     function itemAcharCatalogo(nome) {
@@ -9418,6 +9699,7 @@ ${(() => {
       const m = itemAcharCatalogo(document.getElementById(prefix + 'Prod')?.value);
       const pr = document.getElementById(prefix + 'Preco');
       if (m && pr) pr.value = String(m.preco);
+      varSelectRefresh(prefix, m);
     }
     function itemFromInput(prefix) {
       const nome = String(document.getElementById(prefix + 'Prod')?.value || '').trim();
@@ -9426,6 +9708,14 @@ ${(() => {
       const m = itemAcharCatalogo(nome);
       const preco = precoTxt === '' ? null : Number(precoTxt);
       if (preco !== null && (!isFinite(preco) || preco < 0)) { showToast('Preço inválido.', 'error'); return null; }
+      if (m && m.tipo === 'produto') {
+        const pg = state.produtos.find((x) => x.id === m.id);
+        if (pg && Array.isArray(pg.grupos) && pg.grupos.length) {
+          const vid = document.getElementById(prefix + 'Var')?.value;
+          if (!vid) { showToast('Escolha a opção (tamanho, cor...) do produto.', 'error'); return null; }
+          return { produto_id: m.id, variante_id: vid };
+        }
+      }
       if (m && (preco === null || Math.abs(preco - m.preco) < 0.005)) return m.tipo === 'servico' ? { servico_id: m.id } : { produto_id: m.id };
       if (preco === null) { showToast('Informe o preço do item digitado.', 'error'); return null; }
       return { nome_livre: nome.slice(0, 120), preco: Math.round(preco * 100) / 100 };
