@@ -432,6 +432,21 @@
       font-weight: 700;
     }
 
+.m-kpi { background:#fff; border:1px solid var(--slate-200); border-radius:16px; padding:16px; box-shadow:var(--shadow-xs); display:flex; flex-direction:column; gap:3px; position:relative; overflow:hidden; }
+    .m-kpi .k-lbl { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--slate-500); text-transform:uppercase; padding-right:40px; }
+    .m-kpi .k-val { font-size:25px; font-weight:800; color:var(--slate-900); line-height:1.15; }
+    .m-kpi .k-sub { font-size:12px; color:var(--slate-500); }
+    .m-kpi .k-ico { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; background:var(--blue-50); }
+    .m-bar { height:8px; border-radius:99px; background:var(--slate-100); overflow:hidden; }
+    .m-bar > i { display:block; height:100%; border-radius:99px; background:var(--blue-600); }
+    .hero-search-wide { max-width: 860px; }
+    .hero-loc { display:flex; align-items:center; gap:2px; border-top:1px solid var(--slate-200); padding-top:6px; justify-content:center; }
+    @media (min-width: 640px) { .hero-loc { border-top:0; border-left:1px solid var(--slate-200); padding:0 0 0 10px; } }
+    .hero-loc select { border:0; background:transparent; font-size:14px; font-weight:600; color:var(--slate-700); padding:8px 2px; max-width:130px; min-width:0; cursor:pointer; font-family:inherit; }
+    .hero-loc select:focus { outline:none; color:var(--blue-700); }
+    .hero-loc-x { border:0; background:var(--slate-100); border-radius:99px; width:24px; height:24px; cursor:pointer; color:var(--slate-600); font-size:11px; flex-shrink:0; }
+    .m-menu-btn { display:inline-flex; }
+    @media (min-width: 1024px) { .m-menu-btn { display:none; } .grid-2-lg { grid-template-columns:repeat(2, minmax(0,1fr)); } }
     .mobile-bottom-nav {
       position: fixed;
       bottom: 0;
@@ -641,18 +656,18 @@
     ];
 
     const MASTER_ABAS = [
-      { id: 'visao_geral', label: 'Visão Geral' },
-      { id: 'empresas', label: 'Gestão de Empresas' },
-      { id: 'anuncios', label: 'Anúncios patrocinados' },
-      { id: 'impulsos', label: 'Impulsionamentos' },
-      { id: 'avisos', label: 'Avisos' },
-      { id: 'central_ajuda', label: 'Central de Ajuda' },
-      { id: 'usuarios', label: 'Gestão de Usuários' },
-      { id: 'avaliacoes', label: 'Comentários e Avaliações' },
-      { id: 'sites', label: 'Gestão dos Sites' },
-      { id: 'pagamentos', label: 'Pagamentos de Planos' },
-      { id: 'planos', label: 'Planos e Assinaturas' },
-      { id: 'conta_master', label: 'Conta Master & Supabase' },
+      { id: 'visao_geral', label: 'Visão Geral', icon: '📊', desc: 'Receita, gráficos e números da plataforma.' },
+      { id: 'empresas', label: 'Gestão de Empresas', icon: '🏢', desc: 'Planos, assinaturas e status de cada empresa.' },
+      { id: 'anuncios', label: 'Anúncios patrocinados', icon: '📣', desc: 'Banners exibidos no portal e nas lojas.' },
+      { id: 'impulsos', label: 'Impulsionamentos', icon: '🚀', desc: 'Pedidos de divulgação feitos pelas lojas.' },
+      { id: 'avisos', label: 'Avisos', icon: '🔔', desc: 'Comunicados enviados às empresas.' },
+      { id: 'central_ajuda', label: 'Central de Ajuda', icon: '🛟', desc: 'Chamados de suporte dos lojistas.' },
+      { id: 'usuarios', label: 'Gestão de Usuários', icon: '👥', desc: 'Contas cadastradas na plataforma.' },
+      { id: 'avaliacoes', label: 'Comentários e Avaliações', icon: '⭐', desc: 'Modere o que os clientes escrevem sobre as lojas.' },
+      { id: 'sites', label: 'Gestão dos Sites', icon: '🌐', desc: 'Publique ou oculte o site de cada loja.' },
+      { id: 'pagamentos', label: 'Pagamentos de Planos', icon: '💳', desc: 'Confira e libere os pagamentos dos planos.' },
+      { id: 'planos', label: 'Planos e Assinaturas', icon: '🧾', desc: 'Preços, limites e formas de pagamento dos planos.' },
+      { id: 'conta_master', label: 'Conta Master & Supabase', icon: '🔐', desc: 'Contas Master, permissões e conexão com o banco.' },
     ];
 
     const CATEGORIAS_LABELS = {
@@ -2884,11 +2899,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!ids.length) return { ok: false };
       try {
         const inIds = (t) => sb.from(t).select('*').in('company_id', ids).range(0, 4999);
-        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st, ts, pv] = await Promise.all([
+        const [cs, ps, ad, cu, od, oi, sa, sm, fe, sv, bk, po, rv, st, ts, pv, shr] = await Promise.all([
           sb.from('companies').select('*').in('id', ids),
           inIds('products'), inIds('company_addons'), inIds('customers'), inIds('orders'), inIds('order_items'), inIds('sales'),
           inIds('stock_movements'), inIds('financial_entries'), inIds('services'), inIds('bookings'), inIds('store_posts'), inIds('reviews'),
-          inIds('site_customizations'), inIds('store_time_slots'), inIds('product_variants'),
+          inIds('site_customizations'), inIds('store_time_slots'), inIds('product_variants'), inIds('store_hours'),
         ]);
         if (cs.error) return { ok: false, error: cs.error.message };
         const own = new Set(ids);
@@ -2899,7 +2914,7 @@ ON CONFLICT (email) DO NOTHING;`;
         (cs.data || []).forEach((c) => {
           const m = {
             id: c.id, codigoExclusivo: c.codigo_exclusivo, nome: c.nome, categoria: c.categoria || 'outros', descricao: c.descricao || '', headline: c.headline || '',
-            horarios: c.horarios || '', telefone: c.telefone || '', email: c.email || '', endereco: c.endereco || '', logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
+            horarios: c.horarios || '', telefone: c.telefone || '', email: c.email || '', endereco: c.endereco || '', cidade: c.cidade || '', uf: String(c.uf || '').toUpperCase(), criadaEm: String(c.created_at || '').slice(0, 10), agendaModo: c.agenda_modo === 'auto' ? 'auto' : 'manual', agendaFolga: Number(c.agenda_folga_min) || 0, logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
             corPrincipal: c.cor_principal || '#2563eb', corBotoes: c.cor_botoes || '#2563eb', corSecundaria: c.cor_secundaria || '#0f172a',
             taxaEntrega: Number(c.taxa_entrega) || 0, descontoAtivo: Number(c.desconto_ativo) || 0, permiteEncomenda: Boolean(c.permite_encomenda),
             permiteEntrega: c.permite_entrega !== false, permiteRetirada: c.permite_retirada !== false, publicaNoPortal: c.publica_no_portal !== false,
@@ -2951,6 +2966,7 @@ ON CONFLICT (email) DO NOTHING;`;
           dataHora: b.data_hora ? dtLocal(b.data_hora).replace(' ', 'T') : '', valor: Number(b.valor) || 0, status: b.status || 'Agendado', observacoes: b.observacoes || '', _db: true,
         })));
         state.horarios = (state.horarios || []).filter((h) => !own.has(h.companyId)).concat((ts.data || []).map((h) => ({ id: h.id, companyId: h.company_id, dia: Number(h.dia_semana), hora: String(h.hora || '').slice(0, 5) })));
+        state.horasLoja = (state.horasLoja || []).filter((h) => !own.has(h.companyId)).concat(((shr && shr.data) || []).map((h) => ({ companyId: h.company_id, dia: Number(h.dia_semana), ativo: h.ativo !== false, abre: String(h.abre || '').slice(0, 5), fecha: String(h.fecha || '').slice(0, 5), pausaIni: h.pausa_ini ? String(h.pausa_ini).slice(0, 5) : '', pausaFim: h.pausa_fim ? String(h.pausa_fim).slice(0, 5) : '' })));
         state.feedPublicacoes = dropOwn(state.feedPublicacoes).concat((po.data || []).map((f) => ({ id: f.id, companyId: f.company_id, titulo: f.titulo || '', texto: f.texto || '', imagemUrl: f.imagem_url || '', data: String(f.created_at || '').slice(0, 10), _db: true })));
         state.avaliacoes = dropOwn(state.avaliacoes).concat((rv.data || []).map((a) => ({ id: a.id, companyId: a.company_id, clienteNome: a.cliente_nome || '', nota: Number(a.nota) || 5, comentario: a.comentario || '', status: a.status || 'Aprovado', denunciado: Boolean(a.denunciado), data: String(a.created_at || '').slice(0, 10), _db: true })));
         (st.data || []).forEach((s) => {
@@ -3004,6 +3020,7 @@ ON CONFLICT (email) DO NOTHING;`;
         ['PEDIDO_SEM_ITENS', 'O carrinho está vazio.'],
         ['HORARIO_OCUPADO', 'Este horário já foi reservado. Escolha outro.'],
         ['HORARIO_INVALIDO', 'Este horário não está disponível para agendamento.'],
+        ['HORARIO_FORA_EXPEDIENTE', 'Esse horário está fora do expediente da loja. Escolha outro.'],
         ['AGENDA_DESATIVADA', 'Esta loja não está recebendo agendamentos pelo site.'],
         ['DATA_NO_PASSADO', 'Escolha uma data e hora futuras.'],
         ['SERVICO_INVALIDO', 'Serviço indisponível.'],
@@ -3018,11 +3035,11 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!sb) return { ok: false };
       try {
         const sel = (t) => sb.from(t).select('*').range(0, 4999);
-        const [cs, ps, ad, sv, po, rv, st, sp, pl, hs, bz, vp] = await Promise.all([
+        const [cs, ps, ad, sv, po, rv, st, sp, pl, hs, bz, vp, hh] = await Promise.all([
           sel('v_public_companies'), sel('v_public_products'), sel('v_public_addons'), sel('v_public_services'),
           sel('v_public_posts'), sel('v_public_reviews'), sel('v_public_site'), sel('v_public_ads_all'),
           sb.from('plans').select('*').order('ordem', { ascending: true }),
-          sel('v_public_time_slots'), sel('v_public_busy_slots'), sel('v_public_variants'),
+          sel('v_public_time_slots'), sel('v_public_busy_slots'), sel('v_public_variants'), sel('v_public_store_hours'),
         ]);
         if (cs.error) { console.warn('loadPublicData', cs.error.message); return { ok: false, error: cs.error.message }; }
         const stale = (arr) => arr.filter((x) => !(x && x._pub));
@@ -3048,7 +3065,7 @@ ON CONFLICT (email) DO NOTHING;`;
         comps.forEach((c) => {
           const m = {
             id: c.id, codigoExclusivo: c.codigo_exclusivo, nome: c.nome, categoria: c.categoria || 'outros', descricao: c.descricao || '', headline: c.headline || '',
-            horarios: c.horarios || '', telefone: c.telefone || '', endereco: c.endereco || '', logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
+            horarios: c.horarios || '', telefone: c.telefone || '', endereco: c.endereco || '', cidade: c.cidade || '', uf: String(c.uf || '').toUpperCase(), criadaEm: String(c.created_at || '').slice(0, 10), agendaModo: c.agenda_modo === 'auto' ? 'auto' : 'manual', agendaFolga: Number(c.agenda_folga_min) || 0, logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
             corPrincipal: c.cor_principal || '#2563eb', corBotoes: c.cor_botoes || '#2563eb', corSecundaria: c.cor_secundaria || '#0f172a',
             taxaEntrega: Number(c.taxa_entrega) || 0, descontoAtivo: Number(c.desconto_ativo) || 0, permiteEncomenda: Boolean(c.permite_encomenda),
             permiteEntrega: c.permite_entrega !== false, permiteRetirada: c.permite_retirada !== false, publicaNoPortal: c.publica_no_portal !== false,
@@ -3068,7 +3085,8 @@ ON CONFLICT (email) DO NOTHING;`;
         });
         state.empresas = keep;
         state.horariosPublicos = (hs.data || []).map((h) => ({ companyId: h.company_id, dia: Number(h.dia_semana), hora: String(h.hora || '').slice(0, 5) }));
-        state.horariosOcupados = (bz.data || []).map((b) => ({ companyId: b.company_id, ts: Date.parse(b.data_hora) })).filter((b) => isFinite(b.ts));
+        state.horariosOcupados = (bz.data || []).map((b) => ({ companyId: b.company_id, ts: Date.parse(b.data_hora), fimTs: b.fim ? Date.parse(b.fim) : null })).filter((b) => isFinite(b.ts));
+        state.horasPublicas = (hh && hh.data || []).map((h) => ({ companyId: h.company_id, dia: Number(h.dia_semana), ativo: h.ativo !== false, abre: String(h.abre || '').slice(0, 5), fecha: String(h.fecha || '').slice(0, 5), pausaIni: h.pausa_ini ? String(h.pausa_ini).slice(0, 5) : '', pausaFim: h.pausa_fim ? String(h.pausa_fim).slice(0, 5) : '' }));
 
         state.produtos = stale(state.produtos).concat((ps.data || []).map((p) => ({
           id: p.id, companyId: p.company_id, codigo: p.codigo || '', nome: p.nome, categoria: p.categoria || 'Geral', descricao: p.descricao || '',
@@ -3107,6 +3125,7 @@ ON CONFLICT (email) DO NOTHING;`;
           adMap[r.id] = {
             id: r.id, titulo: r.titulo || '', imagemUrl: r.imagem_url || '', linkDestino: r.link_destino || '', duracaoSegundos: Number(r.duracao_segundos) || 7,
             anuncianteCompanyId: r.anunciante_company_id, ativo: true, pagamentoStatus: 'Pago', targetCompanyIds: [], _pub: true,
+            plataforma: Boolean(r.plataforma), texto: r.texto || '', botaoTexto: r.botao_texto || '', fecharApos: r.fechar_apos_segundos == null ? 5 : Number(r.fechar_apos_segundos),
             maxPortal: r.max_exibicoes_portal == null ? 3 : Number(r.max_exibicoes_portal), maxLojas: r.max_exibicoes_lojas == null ? 3 : Number(r.max_exibicoes_lojas),
           };
         });
@@ -3768,7 +3787,7 @@ ON CONFLICT (email) DO NOTHING;`;
                 <span class="badge badge-blue" style="margin-top:20px;">${escapeHtml(emp.codigoExclusivo)}</span>
               </div>
               <strong style="font-size:16px;display:block;">${escapeHtml(emp.nome)}</strong>
-              <div style="font-size:11px;color:var(--blue-700);font-weight:600;margin-top:2px;">${escapeHtml(CATEGORIAS_LABELS[emp.categoria] || emp.categoria)}</div>
+              <div style="font-size:11px;color:var(--blue-700);font-weight:600;margin-top:2px;">${escapeHtml(CATEGORIAS_LABELS[emp.categoria] || emp.categoria)}${emp.cidade || emp.uf ? ' • 📍 ' + escapeHtml([emp.cidade, emp.uf].filter(Boolean).join(' - ')) : ''}</div>
               <p style="margin:6px 0 0;font-size:12px;color:var(--slate-600);">${escapeHtml(emp.descricao)}</p>
             </div>
           </div>
@@ -6759,6 +6778,8 @@ ON CONFLICT (email) DO NOTHING;`;
               <div><label class="label">Código exclusivo</label><input type="text" class="input" disabled value="${escapeHtml(emp.codigoExclusivo)}" /></div>
               <div><label class="label">Telefone / WhatsApp</label><input id="cfTel" type="text" class="input" value="${escapeHtml(emp.telefone)}" /></div>
               <div><label class="label">Horários de funcionamento</label><input id="cfHor" type="text" class="input" value="${escapeHtml(emp.horarios)}" /></div>
+              <div><label class="label">Cidade (aparece na busca do portal)</label><input id="cfCidade" type="text" class="input" value="${escapeHtml(emp.cidade || '')}" placeholder="Ex.: Campinas" /></div>
+              <div><label class="label">Estado (UF)</label><select id="cfUf" class="select"><option value="">Selecione</option>${UF_LISTA.map((u) => `<option value="${u}" ${String(emp.uf || '').toUpperCase() === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
               <div><label class="label">Taxa de entrega (R$)</label><input id="cfFrete" type="number" step="0.01" class="input" value="${escapeHtml(emp.taxaEntrega || 0)}" /></div>
               <div><label class="label">Desconto promocional fixo (R$)</label><input id="cfDescVal" type="number" step="0.01" min="0" class="input" value="${escapeHtml(emp.descontoAtivo || 0)}" /></div>
               <div style="display:flex;flex-wrap:wrap;gap:14px;grid-column:1 / -1;">
@@ -7125,51 +7146,45 @@ ON CONFLICT (email) DO NOTHING;`;
         return renderAuthView();
       }
 
-      const activeM = state.masterTab || 'visao_geral';
+      const abasOk = masterAbasPermitidas();
+      if (abasOk.length === 0) return renderMasterSemAcesso();
+      let activeM = state.masterTab || 'visao_geral';
+      if (!abasOk.some((t) => t.id === activeM)) activeM = abasOk[0].id;
+      state.masterTab = activeM;
+      const abaAtual = MASTER_ABAS.find((t) => t.id === activeM) || {};
+      const somenteLeitura = !masterPodeEditar(activeM);
       const totalVendas = state.vendas.reduce((s, x) => s + (Number(x.valor) || 0), 0);
       const ticketsPendentes = (state.supportTickets || []).filter((t) => t.status !== 'Resolvida').length;
 
       return `
-        <header style="background:var(--slate-900);color:#fff;">
-          <div class="container" style="min-height:60px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:8px;padding-bottom:8px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span class="wg-logo-square" style="background:var(--blue-600);">WG</span>
-              <div>
-                <strong style="font-size:16px;display:block;line-height:1.1;">Painel Master — WG Gestão</strong>
-                <span style="font-size:11px;color:var(--slate-400);">Controle total • ${escapeHtml(state.session.userEmail)}</span>
+        <div class="panel-layout">
+          <aside class="panel-sidebar">${renderMasterSidebar(abasOk, activeM)}</aside>
+          ${renderMasterDrawerF11(activeM)}
+          <div class="panel-content-col">
+            <header class="wg-top-header">
+              <div class="container wg-top-header-inner">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class="wg-logo-square">WG</span>
+                  <div>
+                    <div style="font-weight:800;font-size:15px;line-height:1.1;">Painel Master</div>
+                    <div style="font-size:10px;opacity:0.85;font-weight:600;">PLATAFORMA WG GESTÃO • ${escapeHtml(state.session.userEmail)}</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  ${renderNotifBell(true)}
+                  <button type="button" class="btn btn-ghost-light btn-sm" onclick="state.view='home'; renderApp();">Portal público</button>
+                  <button type="button" class="btn btn-ghost-light btn-sm m-menu-btn" onclick="ui.masterMobileMenu=true; renderApp();">☰</button>
+                </div>
               </div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${renderNotifBell(true)}
-              <button type="button" class="btn btn-ghost-light btn-sm m-burger" onclick="ui.masterMobileMenu=true; renderApp();">☰ Menu</button>
-              <button type="button" class="btn btn-ghost-light btn-sm" onclick="state.view='painel'; renderApp();">Painel Empresarial</button>
-              <button type="button" class="btn btn-ghost-light btn-sm" onclick="state.view='home'; renderApp();">Portal Público</button>
-              <button type="button" class="btn btn-danger-soft btn-sm" onclick="logoutSession();">Sair</button>
-            </div>
-          </div>
-        </header>
-
-        ${renderNotifPanel()}
-        ${renderMasterDrawerF11(activeM)}
-        <main class="container" style="flex:1;padding-top:20px;padding-bottom:48px;">
-          <div class="m-burger" style="margin-bottom:14px;font-size:13px;color:var(--slate-600);align-items:center;gap:6px;">Você está em: <strong style="color:var(--slate-900);">${escapeHtml((MASTER_ABAS.find((t) => t.id === activeM) || {}).label || '')}</strong></div>
-          <div class="m-tabs-row" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px;border-bottom:1px solid var(--slate-200);">
-            ${MASTER_ABAS.map((tab) => {
-              const pagPend = (state.solicitacoesPlano || []).filter((r) => r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado').length;
-              const impPend = (state.boosts || []).filter((b) => b.status === 'pendente').length;
-              const badge = tab.id === 'impulsos' && impPend > 0 ? ` (${impPend})` : tab.id === 'central_ajuda' && ticketsPendentes > 0 ? ` (${ticketsPendentes})` : tab.id === 'pagamentos' && pagPend > 0 ? ` (${pagPend})` : '';
-              return `<button type="button" class="btn btn-sm ${activeM === tab.id ? 'btn-primary' : 'btn-outline'}" onclick="state.masterTab='${escapeHtml(tab.id)}'; renderApp();">${escapeHtml(tab.label + badge)}</button>`;
-            }).join('')}
-          </div>
+            </header>
+            ${renderNotifPanel()}
+            <main class="container" style="padding-top:20px;padding-bottom:28px;flex:1;">
+              ${activeM === 'visao_geral' ? '' : `<div style="margin-bottom:16px;"><h1 style="margin:0;font-size:24px;font-weight:800;">${escapeHtml((abaAtual.icon || '') + ' ' + (abaAtual.label || ''))}</h1><p style="margin:2px 0 0;font-size:13px;color:var(--slate-500);">${escapeHtml(abaAtual.desc || '')}</p></div>`}
+              ${somenteLeitura ? `<div style="margin-bottom:14px;padding:10px 14px;border-radius:12px;background:var(--amber-100);color:#92400e;font-size:13px;font-weight:600;">👁️ Você tem acesso somente para visualizar esta área. Alterações não serão aceitas.</div>` : ''}
 
           ${
             activeM === 'visao_geral'
-              ? `<div class="grid-1 grid-2-sm grid-4-lg">
-                  <div class="card" style="padding:18px;"><div style="font-size:12px;color:var(--slate-500);">Empresas</div><div style="font-size:24px;font-weight:800;">${state.empresas.length}</div></div>
-                  <div class="card" style="padding:18px;"><div style="font-size:12px;color:var(--slate-500);">Contas Master Ativas</div><div style="font-size:24px;font-weight:800;color:var(--blue-600);">${getActiveMasters().length}</div></div>
-                  <div class="card" style="padding:18px;"><div style="font-size:12px;color:var(--slate-500);">Ajuda Pendente</div><div style="font-size:24px;font-weight:800;">${ticketsPendentes}</div></div>
-                  <div class="card" style="padding:18px;"><div style="font-size:12px;color:var(--slate-500);">Volume Transacionado</div><div style="font-size:24px;font-weight:800;color:var(--green-600);">${formatBRL(totalVendas)}</div></div>
-                </div>`
+              ? renderMasterVisaoGeral()
               : activeM === 'empresas'
               ? renderMasterEmpresasTab()
               : activeM === 'anuncios'
@@ -7264,7 +7279,9 @@ ON CONFLICT (email) DO NOTHING;`;
               ? renderMasterPlanosTab()
               : renderMasterContaSegurancaTab()
           }
-        </main>
+            </main>
+          </div>
+        </div>
       `;
     }
 
@@ -7910,6 +7927,7 @@ ${(() => {
                         </div>
 
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          ${masterPermBtn(m, current)}
                           <button type="button" class="btn btn-outline btn-sm" onclick="ui.editingMasterId='${escapeHtml(m.id)}'; renderApp();">Editar</button>
                           ${
                             !m.isPrimaryMaster && isActive
@@ -7927,6 +7945,7 @@ ${(() => {
                         </div>
                       </div>
 
+                      ${masterPermBlock(m, current)}
                       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--slate-200);font-size:11px;">
                         ${
                           isLastActive
@@ -8245,7 +8264,7 @@ ${(() => {
         heroForm.addEventListener('submit', (e) => {
           e.preventDefault();
           const inp = document.getElementById('heroSearchInput');
-          abrirVitrine(inp ? inp.value : ui.portalSearch);
+          portalBuscar(inp ? inp.value : ui.portalSearch);
         });
       }
 
@@ -9098,6 +9117,7 @@ ${(() => {
           desconto_ativo: Math.max(0, Number(document.getElementById('cfDescVal')?.value) || 0), publica_no_portal: Boolean(document.getElementById('cfPub')?.checked),
           permite_entrega: Boolean(document.getElementById('cfEnt')?.checked), permite_retirada: Boolean(document.getElementById('cfRet')?.checked),
           descricao: document.getElementById('cfDesc')?.value.trim() || '',
+          ...(((document.getElementById('cfCidade')?.value.trim() || '') !== (emp.cidade || '') || (document.getElementById('cfUf')?.value || '') !== (emp.uf || '')) ? { cidade: document.getElementById('cfCidade')?.value.trim() || '', uf: document.getElementById('cfUf')?.value || '' } : {}),
         }).eq('id', emp.id);
         if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
         await opDone('Configurações salvas!');
@@ -9113,7 +9133,7 @@ ${(() => {
     function mapEmpresaRow(c) {
       return {
         id: c.id, codigoExclusivo: c.codigo_exclusivo, nome: c.nome, categoria: c.categoria || 'outros', descricao: c.descricao || '', headline: c.headline || '',
-        horarios: c.horarios || '', telefone: c.telefone || '', email: c.email || '', endereco: c.endereco || '', logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
+        horarios: c.horarios || '', telefone: c.telefone || '', email: c.email || '', endereco: c.endereco || '', cidade: c.cidade || '', uf: String(c.uf || '').toUpperCase(), criadaEm: String(c.created_at || '').slice(0, 10), agendaModo: c.agenda_modo === 'auto' ? 'auto' : 'manual', agendaFolga: Number(c.agenda_folga_min) || 0, logoUrl: c.logo_url || '', bannerUrl: c.banner_url || '',
         corPrincipal: c.cor_principal || '#2563eb', corBotoes: c.cor_botoes || '#2563eb', corSecundaria: c.cor_secundaria || '#0f172a',
         taxaEntrega: Number(c.taxa_entrega) || 0, descontoAtivo: Number(c.desconto_ativo) || 0, permiteEncomenda: Boolean(c.permite_encomenda),
         permiteEntrega: c.permite_entrega !== false, permiteRetirada: c.permite_retirada !== false, publicaNoPortal: c.publica_no_portal !== false,
@@ -9190,6 +9210,7 @@ ${(() => {
           sb.from('products').select('id,company_id,status').range(0, 4999),
         ]);
         if (cs.error) return { ok: false, error: cs.error.message };
+        state.masterProdutos = (ap && ap.data) || [];
         const keepOwn = state.empresas.filter((e) => e && !e._pub && !(cs.data || []).some((c) => c.id === e.id));
         state.empresas = (cs.data || []).map(mapEmpresaRow).concat(keepOwn);
         (sb_.data || []).forEach((s) => {
@@ -9208,6 +9229,7 @@ ${(() => {
           id: a.id, anuncianteCompanyId: a.anunciante_company_id, titulo: a.titulo, imagemUrl: a.imagem_url || '', imagemStoragePath: a.imagem_path || '', linkDestino: a.link_destino || '',
           duracaoSegundos: Number(a.duracao_segundos) || 7, dataInicio: a.data_inicio, dataFim: a.data_fim, pagamentoStatus: a.pagamento_status, ativo: a.ativo !== false,
           targetCompanyIds: tgBy[a.id] || [],
+          plataforma: Boolean(a.plataforma), texto: a.texto || '', botaoTexto: a.botao_texto || '', fecharApos: a.fechar_apos_segundos == null ? 5 : Number(a.fechar_apos_segundos),
           maxPortal: a.max_exibicoes_portal == null ? 3 : Number(a.max_exibicoes_portal), maxLojas: a.max_exibicoes_lojas == null ? 3 : Number(a.max_exibicoes_lojas),
         }));
         state.avaliacoes = (rv.data || []).map((a) => ({ id: a.id, companyId: a.company_id, clienteNome: a.cliente_nome || '', nota: Number(a.nota) || 5, comentario: a.comentario || '', status: a.status || 'Aprovado', denunciado: Boolean(a.denunciado), data: String(a.created_at || '').slice(0, 10) }));
@@ -9655,7 +9677,8 @@ ${(() => {
         if (document.getElementById('maPrimary')?.checked) { showToast('A troca do Master principal não está disponível nesta versão. Desmarque a opção.', 'error'); return; }
         const r = await callEdge('create-master', { nome: document.getElementById('maNome')?.value.trim(), email: document.getElementById('maEmail')?.value.trim().toLowerCase(), senha: document.getElementById('maPass')?.value || '' });
         if (!r.ok) { showToast(r.msg, 'error'); return; }
-        await opDone('Conta Master criada!');
+        if (r.data && r.data.user_id) { ui.permOpen = r.data.user_id; }
+        await opDone('Conta Master criada! Defina abaixo o que ela pode acessar (clique em “Permissões”).');
       });
     }
 
@@ -9825,7 +9848,7 @@ ${(() => {
       const servs = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false);
       const hoje = todayISO();
       const meus = (state.horarios || []).filter((h) => h.companyId === emp.id);
-      const livres = horariosLivresPainel(emp.id, hoje);
+      const livres = horariosLivresPainel(emp.id, hoje, servs[0] && servs[0].id);
       const diasUteis = [1, 2, 3, 4, 5];
       return `
         <div style="display:flex;flex-direction:column;gap:18px;">
@@ -9857,10 +9880,12 @@ ${(() => {
               <input id="agNoSite" type="checkbox" ${emp.agendaNoSite ? 'checked' : ''} onchange="alternarAgendaNoSite(this.checked)" />
               Mostrar horários disponíveis e permitir que o cliente agende pelo site
             </label>
-            <p style="margin:6px 0 0;font-size:12px;color:var(--slate-500);">Ligado: o site mostra só os horários livres cadastrados abaixo. Desligado: o site mostra apenas a lista de serviços, sem agendamento.</p>
+            <p style="margin:6px 0 0;font-size:12px;color:var(--slate-500);">Ligado: o site mostra só os horários livres (calculados pelo expediente ou cadastrados à mão). Desligado: o site mostra apenas a lista de serviços, sem agendamento.</p>
           </div>
 
-          <div class="card" style="padding:18px;">
+          ${renderAgendaExpediente(emp)}
+
+          <div class="card" style="padding:18px;${emp.agendaModo === 'auto' ? 'display:none;' : ''}">
             <strong style="display:block;font-size:15px;margin-bottom:10px;">🕒 Horários de atendimento</strong>
             <form id="novoHorarioForm" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
@@ -9933,7 +9958,7 @@ ${(() => {
     // ---- vitrine: agendamento com horários livres ----
     function renderVitrineAgendaCard(emp, servs, corP, corB) {
       if (!emp.agendaNoSite) return '';
-      const temHorarios = (state.horariosPublicos || []).some((h) => h.companyId === emp.id);
+      const temHorarios = agendaTemHorarios(emp);
       if (!temHorarios) {
         return `<div class="card" style="padding:20px;"><h3 style="margin:0 0 8px;font-size:17px;font-weight:800;">Agendar Horário</h3><p style="margin:0;font-size:13px;color:var(--slate-600);">Esta loja ainda não publicou horários disponíveis. Entre em contato pelo telefone para agendar.</p></div>`;
       }
@@ -10438,7 +10463,7 @@ ${(() => {
             <button type="button" class="btn btn-outline btn-sm" onclick="ui.masterMobileMenu=false; renderApp();">✕</button>
           </div>
           <div style="padding:8px;display:flex;flex-direction:column;gap:2px;">
-            ${MASTER_ABAS.map((t) => `<button type="button" class="nav-side-btn ${activeM === t.id ? 'active' : ''}" onclick="state.masterTab='${escapeHtml(t.id)}'; ui.masterMobileMenu=false; renderApp();">${escapeHtml(t.label + masterBadgeF11(t.id))}</button>`).join('')}
+            ${masterAbasPermitidas().map((t) => `<button type="button" class="nav-side-btn ${activeM === t.id ? 'active' : ''}" onclick="state.masterTab='${escapeHtml(t.id)}'; ui.masterMobileMenu=false; renderApp();">${escapeHtml((t.icon || '') + ' ' + t.label + masterBadgeF11(t.id))}</button>`).join('')}
             <div style="border-top:1px solid var(--slate-200);margin:8px 0;"></div>
             <button type="button" class="nav-side-btn" onclick="ui.masterMobileMenu=false; state.view='painel'; renderApp();">Painel Empresarial</button>
             <button type="button" class="nav-side-btn" onclick="ui.masterMobileMenu=false; state.view='home'; renderApp();">Portal Público</button>
@@ -10567,6 +10592,997 @@ ${(() => {
       renderApp();
       await mpTratarRetorno();
     });
+
+    // =========================================================================
+    // FASE 15 — Painel Master profissional, permissões por conta, Visão Geral com gráficos,
+    // contagem de acessos e busca de produtos por localidade no portal.
+    // =========================================================================
+    var MASTER_AREA_DE_ABA = { impulsos: 'anuncios', avisos: 'empresas' };
+    function masterAreaDeAba(id) { return MASTER_AREA_DE_ABA[id] || id; }
+    function masterAreasInfo() {
+      return [
+        { area: 'visao_geral', label: 'Visão Geral', extra: 'Receita, gráficos e acessos' },
+        { area: 'empresas', label: 'Gestão de Empresas', extra: 'inclui Avisos' },
+        { area: 'anuncios', label: 'Anúncios patrocinados', extra: 'inclui Impulsionamentos' },
+        { area: 'central_ajuda', label: 'Central de Ajuda', extra: '' },
+        { area: 'usuarios', label: 'Gestão de Usuários', extra: '' },
+        { area: 'avaliacoes', label: 'Comentários e Avaliações', extra: '' },
+        { area: 'sites', label: 'Gestão dos Sites', extra: '' },
+        { area: 'pagamentos', label: 'Pagamentos de Planos', extra: '' },
+        { area: 'planos', label: 'Planos e Assinaturas', extra: '' },
+        { area: 'conta_master', label: 'Contas Master & Supabase', extra: 'só o principal altera contas' },
+      ];
+    }
+    function masterEhPrincipal() {
+      const ctx = state.masterContext;
+      if (ctx) return Boolean(ctx.principal);
+      const me = state.usuarios.find((u) => state.session && u.id === state.session.userId);
+      return Boolean(me && me.isPrimaryMaster);
+    }
+    function masterAbasPermitidas() {
+      const ctx = state.masterContext;
+      if (!ctx || ctx.principal || !Array.isArray(ctx.areas)) return MASTER_ABAS;
+      return MASTER_ABAS.filter((t) => ctx.areas.some((a) => a.area === masterAreaDeAba(t.id) && a.ver));
+    }
+    function masterPodeEditar(tabId) {
+      const ctx = state.masterContext;
+      if (!ctx || ctx.principal || !Array.isArray(ctx.areas)) return true;
+      return ctx.areas.some((a) => a.area === masterAreaDeAba(tabId) && a.ver && a.editar);
+    }
+    function masterBadgeNum(id) {
+      if (id === 'impulsos') return (state.boosts || []).filter((b) => b.status === 'pendente').length;
+      if (id === 'central_ajuda') return (state.supportTickets || []).filter((t) => t.status !== 'Resolvida').length;
+      if (id === 'pagamentos') return (state.solicitacoesPlano || []).filter((r) => r.status === 'aguardando_pagamento' || r.status === 'comprovante_enviado').length;
+      if (id === 'avaliacoes') return (state.avaliacoes || []).filter((a) => a.status === 'Pendente' || a.denunciado).length;
+      return 0;
+    }
+    function renderMasterSidebar(abas, activeM) {
+      const me = state.usuarios.find((u) => state.session && u.id === state.session.userId) || {};
+      return `
+        <div style="padding:16px;border-bottom:1px solid var(--slate-200);background:linear-gradient(135deg,var(--blue-800),var(--blue-700));color:#fff;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span class="wg-logo-square">WG</span>
+            <div><div style="font-weight:800;font-size:15px;line-height:1.1;">WG GESTÃO</div><div style="font-size:10px;opacity:0.85;font-weight:600;">PAINEL MASTER</div></div>
+          </div>
+          <div style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:8px 10px;">
+            <div style="font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(me.nome || (state.session && state.session.userName) || 'Master')}</div>
+            <div style="font-size:11px;opacity:0.9;">${masterEhPrincipal() ? '👑 Master principal' : 'Conta Master'}</div>
+          </div>
+        </div>
+        <nav style="padding:10px;display:flex;flex-direction:column;gap:3px;flex:1;overflow-y:auto;">
+          ${abas.map((t) => {
+            const n = masterBadgeNum(t.id);
+            return `<button type="button" class="nav-side-btn ${activeM === t.id ? 'active' : ''}" onclick="state.masterTab='${escapeHtml(t.id)}'; ui.masterMobileMenu=false; renderApp();">
+              <span>${escapeHtml(t.icon || '•')} ${escapeHtml(t.label)}</span>${n > 0 ? `<span class="badge badge-amber">${n}</span>` : ''}</button>`;
+          }).join('')}
+        </nav>
+        <div style="padding:12px;border-top:1px solid var(--slate-200);display:flex;flex-direction:column;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="state.view='painel'; renderApp();">Painel Empresarial</button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="state.view='home'; renderApp();">Portal público</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" style="width:100%;" onclick="logoutSession();">Sair</button>
+        </div>`;
+    }
+    function renderMasterSemAcesso() {
+      return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;"><div class="card" style="padding:28px;max-width:420px;text-align:center;">
+        <strong style="font-size:17px;">Sem áreas liberadas</strong>
+        <p style="font-size:13px;color:var(--slate-600);">O Master principal ainda não liberou nenhuma área para a sua conta. Peça a ele para definir seus acessos em “Contas Master &amp; Supabase”.</p>
+        <button type="button" class="btn btn-outline" onclick="logoutSession();">Sair</button></div></div>`;
+    }
+
+    // ---------- gráficos (SVG leve, sem biblioteca) ----------
+    var M_COR = { azul: '#2563eb', verde: '#16a34a', ambar: '#d97706', vermelho: '#dc2626', cinza: '#94a3b8', roxo: '#7c3aed', ciano: '#0891b2' };
+    function mInt(n) { return Number(n || 0).toLocaleString('pt-BR'); }
+    function mMesLabel(ym) {
+      const nm = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      const p = String(ym).split('-'); return (nm[Number(p[1]) - 1] || p[1]) + '/' + String(p[0]).slice(2);
+    }
+    function mUltimosMeses(n) {
+      const out = []; const hoje = new Date();
+      for (let i = n - 1; i >= 0; i--) { const x = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); }
+      return out;
+    }
+    function mChartBarras(items, o) {
+      o = o || {}; const fmt = o.fmt || mInt; const cor = o.cor || M_COR.azul;
+      const W = 560, H = 190, pl = 6, pb = 26, pt = 22;
+      const max = Math.max.apply(null, items.map((i) => i.val).concat([1]));
+      const bw = (W - pl * 2) / Math.max(items.length, 1);
+      const grid = [0, 0.5, 1].map((f) => { const y = H - pb - f * (H - pb - pt); return `<line x1="${pl}" x2="${W - pl}" y1="${y}" y2="${y}" stroke="${f === 0 ? '#e2e8f0' : '#f1f5f9'}" />`; }).join('');
+      const bars = items.map((it, i) => {
+        const h = (it.val / max) * (H - pb - pt); const x = pl + i * bw + bw * 0.18; const w = bw * 0.64; const y = H - pb - h;
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, it.val > 0 ? 2 : 0).toFixed(1)}" rx="5" fill="${cor}"><title>${escapeHtml(it.label)}: ${escapeHtml(fmt(it.val))}</title></rect>
+          ${it.val > 0 ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${escapeHtml(fmt(it.val))}</text>` : ''}
+          <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${escapeHtml(it.label)}</text>`;
+      }).join('');
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img">${grid}${bars}</svg>`;
+    }
+    function mChartLinha(items, o) {
+      o = o || {}; const cor = o.cor || M_COR.azul; const W = 640, H = 200, pl = 34, pr = 10, pt = 14, pb = 26;
+      if (!items.length) return '';
+      const max = Math.max.apply(null, items.map((i) => i.val).concat([1]));
+      const top = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+      const xs = (i) => pl + (items.length === 1 ? (W - pl - pr) / 2 : (i * (W - pl - pr)) / (items.length - 1));
+      const ys = (v) => H - pb - (v / top) * (H - pb - pt);
+      const pts = items.map((it, i) => xs(i).toFixed(1) + ',' + ys(it.val).toFixed(1)).join(' ');
+      const area = `${xs(0).toFixed(1)},${H - pb} ${pts} ${xs(items.length - 1).toFixed(1)},${H - pb}`;
+      const grid = [0, 1, 2, 3, 4].map((k) => { const v = (top / 4) * k; const y = ys(v); return `<line x1="${pl}" x2="${W - pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${k === 0 ? '#e2e8f0' : '#f1f5f9'}" /><text x="${pl - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#94a3b8">${mInt(Math.round(v))}</text>`; }).join('');
+      const passo = Math.max(1, Math.ceil(items.length / 7));
+      const labels = items.map((it, i) => (i % passo === 0 || i === items.length - 1) ? `<text x="${xs(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(it.label)}</text>` : '').join('');
+      const dots = items.length <= 31 ? items.map((it, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(it.val).toFixed(1)}" r="3.2" fill="#fff" stroke="${cor}" stroke-width="2"><title>${escapeHtml(it.label)}: ${mInt(it.val)}</title></circle>`).join('') : '';
+      const gid = 'mg' + Math.round(Math.random() * 1e6);
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity="0.28"/><stop offset="1" stop-color="${cor}" stop-opacity="0.02"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+    }
+    function mDonut(parts, centro) {
+      const total = parts.reduce((s, p) => s + p.val, 0);
+      if (total <= 0) return `<p style="margin:0;font-size:13px;color:var(--slate-500);">Sem dados ainda.</p>`;
+      let acc = 0;
+      const segs = parts.filter((p) => p.val > 0).map((p) => {
+        const pct = (p.val / total) * 100; const s = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${p.cor}" stroke-width="6" stroke-dasharray="${pct.toFixed(3)} ${(100 - pct).toFixed(3)}" stroke-dashoffset="${(25 - acc).toFixed(3)}"><title>${escapeHtml(p.label)}: ${mInt(p.val)}</title></circle>`; acc += pct; return s;
+      }).join('');
+      return `<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <svg viewBox="0 0 42 42" style="width:120px;height:120px;flex-shrink:0;"><circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#f1f5f9" stroke-width="6"/>${segs}
+          <text x="21" y="22.5" text-anchor="middle" font-size="7" font-weight="800" fill="#0f172a">${escapeHtml(centro != null ? centro : mInt(total))}</text></svg>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;min-width:120px;">${parts.map((p) => `<div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:3px;background:${p.cor};flex-shrink:0;"></span><span style="color:var(--slate-700);">${escapeHtml(p.label)}</span><strong style="margin-left:auto;">${escapeHtml(p.txt != null ? p.txt : mInt(p.val))}</strong></div>`).join('')}</div></div>`;
+    }
+    function mBarrasH(items, o) {
+      o = o || {}; const cor = o.cor || M_COR.azul; const fmt = o.fmt || mInt;
+      if (!items.length) return `<p style="margin:0;font-size:13px;color:var(--slate-500);">${escapeHtml(o.vazio || 'Sem dados ainda.')}</p>`;
+      const max = Math.max.apply(null, items.map((i) => i.val).concat([1]));
+      return `<div style="display:flex;flex-direction:column;gap:10px;">${items.map((it) => `<div>
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:4px;"><span style="color:var(--slate-700);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(it.label)}</span><strong>${escapeHtml(fmt(it.val))}</strong></div>
+        <div class="m-bar"><i style="width:${Math.max(3, (it.val / max) * 100).toFixed(1)}%;background:${it.cor || cor};"></i></div></div>`).join('')}</div>`;
+    }
+    function mKpi(rotulo, valor, sub, icone, corValor) {
+      return `<div class="m-kpi"><span class="k-ico">${icone || ''}</span><span class="k-lbl">${escapeHtml(rotulo)}</span><span class="k-val" style="${corValor ? 'color:' + corValor + ';' : ''}">${valor}</span><span class="k-sub">${sub || '&nbsp;'}</span></div>`;
+    }
+    function mSec(titulo, sub, corpo, extra) {
+      return `<div class="card" style="padding:18px;${extra || ''}"><div style="margin-bottom:12px;"><strong style="font-size:15px;display:block;">${titulo}</strong>${sub ? `<span style="font-size:12px;color:var(--slate-500);">${sub}</span>` : ''}</div>${corpo}</div>`;
+    }
+    function mEstrelas(n) { const r = Math.round(Number(n) || 0); return '★'.repeat(r) + '☆'.repeat(Math.max(0, 5 - r)); }
+
+    // ---------- dados da Visão Geral ----------
+    function masterDadosReceita() {
+      const reqs = (state.solicitacoesPlano || []).filter((r) => r.status === 'confirmado');
+      const dataDe = (r) => String(r.confirmadoEm || r.atualizadoEm || r.criadoEm || '').slice(0, 10);
+      const meses = mUltimosMeses(6);
+      const porMes = meses.map((ym) => ({ ym, label: mMesLabel(ym), val: reqs.filter((r) => dataDe(r).startsWith(ym)).reduce((s, r) => s + r.valor, 0) }));
+      const total = reqs.reduce((s, r) => s + r.valor, 0);
+      const mesAtual = porMes[porMes.length - 1].val; const mesAnt = porMes[porMes.length - 2] ? porMes[porMes.length - 2].val : 0;
+      const porPlanoMap = {};
+      reqs.forEach((r) => { const pl = (state.planos || []).find((p) => p.id === r.planId); const n = pl ? pl.nome : 'Outro'; porPlanoMap[n] = (porPlanoMap[n] || 0) + r.valor; });
+      const porPlano = Object.entries(porPlanoMap).map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val);
+      let mrr = 0, pagantes = 0, emTeste = 0, semPlano = 0;
+      (state.empresas || []).forEach((e) => {
+        const i = getCompanySubscriptionInfo(e.id);
+        if (i.statusEfetivo === 'active' && i.isValid && i.plan) {
+          pagantes++;
+          const anual = i.sub && i.sub.ciclo === 'anual';
+          mrr += anual ? (Number(i.plan.precoAnual) || 0) / 12 : (Number(i.plan.precoMensal) || 0);
+        } else if (i.statusEfetivo === 'trial_active' && i.isValid) emTeste++;
+        else semPlano++;
+      });
+      const variacao = mesAnt > 0 ? ((mesAtual - mesAnt) / mesAnt) * 100 : null;
+      return { reqs, porMes, total, mesAtual, mesAnt, variacao, porPlano, mrr, pagantes, emTeste, semPlano, ticket: reqs.length ? total / reqs.length : 0 };
+    }
+    function masterDadosFeedback() {
+      const av = (state.avaliacoes || []).filter((a) => a.status !== 'Oculto');
+      const dist = [0, 0, 0, 0, 0, 0]; av.forEach((a) => { const n = Math.min(5, Math.max(1, Number(a.nota) || 5)); dist[n]++; });
+      const media = av.length ? av.reduce((s, a) => s + (Number(a.nota) || 5), 0) / av.length : 0;
+      const pos = av.filter((a) => a.nota >= 4).length, neu = av.filter((a) => a.nota === 3).length, neg = av.filter((a) => a.nota <= 2).length;
+      const por = {}; av.forEach((a) => { (por[a.companyId] = por[a.companyId] || []).push(Number(a.nota) || 5); });
+      const lojas = Object.entries(por).map(([id, notas]) => { const e = state.empresas.find((x) => x.id === id); return { nome: e ? e.nome : 'Loja', media: notas.reduce((s, n) => s + n, 0) / notas.length, qtd: notas.length }; });
+      const melhores = lojas.slice().sort((a, b) => b.media - a.media || b.qtd - a.qtd).slice(0, 4);
+      const atencao = lojas.filter((l) => l.media < 3.5).sort((a, b) => a.media - b.media).slice(0, 4);
+      const recentes = av.filter((a) => String(a.comentario || '').trim()).slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 4);
+      const tk = state.supportTickets || [];
+      const tipos = {}; tk.forEach((t) => { const k = t.tipoSolicitacao || 'Outros'; tipos[k] = (tipos[k] || 0) + 1; });
+      return {
+        av, dist, media, pos, neu, neg, melhores, atencao, recentes,
+        pendentes: (state.avaliacoes || []).filter((a) => a.status === 'Pendente').length, denunciadas: (state.avaliacoes || []).filter((a) => a.denunciado).length,
+        tkAbertos: tk.filter((t) => t.status !== 'Resolvida').length, tkResolvidos: tk.filter((t) => t.status === 'Resolvida').length,
+        tkTipos: Object.entries(tipos).map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val).slice(0, 5), tkRecentes: tk.slice(0, 3),
+      };
+    }
+
+    // ---------- acessos ao site (RPC master_traffic) ----------
+    function masterTrafego() { return ui.masterTraffic || (ui.masterTraffic = { dias: 30, loading: false, data: null, error: '' }); }
+    async function masterCarregarTrafego(force) {
+      const t = masterTrafego(); const sb = getSupabaseClient();
+      if (!sb || t.loading) return;
+      if (!force && (t.data || t.error)) return;
+      t.loading = true; t.error = '';
+      let r; try { r = await sb.rpc('master_traffic', { p_days: t.dias }); } catch (e) { r = { error: e }; }
+      t.loading = false;
+      if (r.error) t.error = /master_traffic|function|404|schema cache/i.test(String(r.error.message || r.error)) ? 'sql' : String(r.error.message || r.error);
+      else t.data = r.data;
+      if (state.view === 'master' && state.masterTab === 'visao_geral') renderApp();
+    }
+    function masterTrafegoDias(n) { const t = masterTrafego(); t.dias = n; t.data = null; t.error = ''; masterCarregarTrafego(true); renderApp(); }
+    async function masterAtualizarVisao() {
+      showToast('Atualizando…');
+      const t = masterTrafego(); t.data = null; t.error = '';
+      await refreshAll(); masterCarregarTrafego(true); renderApp();
+    }
+    function renderMasterTrafego() {
+      const t = masterTrafego();
+      const seletor = `<div style="display:flex;gap:6px;">${[7, 30, 90].map((n) => `<button type="button" class="btn btn-sm ${t.dias === n ? 'btn-primary' : 'btn-outline'}" onclick="masterTrafegoDias(${n})">${n} dias</button>`).join('')}</div>`;
+      let corpo;
+      if (t.loading || (!t.data && !t.error)) corpo = `<p style="margin:0;font-size:13px;color:var(--slate-500);">Carregando acessos…</p>`;
+      else if (t.error === 'sql') corpo = `<div style="padding:14px;border-radius:12px;background:var(--amber-100);color:#92400e;font-size:13px;">A contagem de acessos ainda não está ativada no banco. Rode o arquivo <strong>wg_17_master_visao_localidade.sql</strong> no Supabase e atualize esta tela.</div>`;
+      else if (t.error) corpo = `<p style="margin:0;font-size:13px;color:var(--red-600);">Não foi possível carregar os acessos: ${escapeHtml(t.error)}</p>`;
+      else {
+        const d = t.data || {}; const dias = (d.dias || []).map((x) => ({ label: String(x.dia).slice(8, 10) + '/' + String(x.dia).slice(5, 7), val: Number(x.visitas) || 0, portal: Number(x.portal) || 0 }));
+        const total = Number(d.total) || 0; const portal = Number(d.portal) || 0; const hoje = dias.length ? dias[dias.length - 1].val : 0;
+        const media = dias.length ? total / dias.length : 0;
+        corpo = `<div class="grid-1 grid-2-sm grid-4-lg" style="gap:12px;margin-bottom:14px;">
+            ${mKpi('Acessos no período', mInt(total), `média de ${media.toFixed(1).replace('.', ',')} por dia`, '👁️')}
+            ${mKpi('Visitantes únicos', mInt(d.unicos), 'pessoas/aparelhos diferentes', '🧑‍🤝‍🧑')}
+            ${mKpi('Acessos ao portal', mInt(portal), 'tela inicial do site', '🏠')}
+            ${mKpi('Acessos às lojas', mInt(total - portal), `hoje: ${mInt(hoje)} no total`, '🛍️')}
+          </div>
+          <div class="grid-1 grid-2-lg" style="gap:14px;align-items:start;">
+            <div>${total === 0 ? '<p style="margin:0 0 8px;font-size:12px;color:var(--slate-500);">Os acessos passam a ser contados a partir da publicação desta versão do site.</p>' : ''}${mChartLinha(dias)}</div>
+            <div><strong style="font-size:13px;display:block;margin-bottom:10px;">Lojas mais visitadas</strong>${mBarrasH((d.top || []).map((x) => ({ label: x.nome + ' (' + x.codigo + ')', val: Number(x.visitas) || 0 })), { vazio: 'Nenhuma visita a lojas ainda.', cor: M_COR.roxo })}</div>
+          </div>`;
+      }
+      return `<div class="card" style="padding:18px;"><div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;"><div><strong style="font-size:15px;display:block;">📈 Fluxo de acessos ao site</strong><span style="font-size:12px;color:var(--slate-500);">Quantas pessoas abriram o portal e as lojas</span></div>${seletor}</div>${corpo}</div>`;
+    }
+
+    function renderMasterVisaoGeral() {
+      if (!masterTrafego().data && !masterTrafego().error && !masterTrafego().loading) setTimeout(() => masterCarregarTrafego(false), 0);
+      const R = masterDadosReceita(); const F = masterDadosFeedback();
+      const emps = state.empresas || [];
+      const hoje = todayISO(); const ym = hoje.slice(0, 7);
+      const novasMes = emps.filter((e) => String(e.criadaEm || '').startsWith(ym)).length;
+      const novasPorMes = mUltimosMeses(6).map((m) => ({ label: mMesLabel(m), val: emps.filter((e) => String(e.criadaEm || '').startsWith(m)).length }));
+      const varTxt = R.variacao == null ? 'sem mês anterior para comparar' : `${R.variacao >= 0 ? '▲' : '▼'} ${Math.abs(R.variacao).toFixed(0)}% vs. mês anterior`;
+      const pagPend = masterBadgeNum('pagamentos'), impPend = masterBadgeNum('impulsos'), tkPend = masterBadgeNum('central_ajuda'), avPend = masterBadgeNum('avaliacoes');
+      const chip = (n, txt, aba, cor) => `<button type="button" onclick="state.masterTab='${aba}'; renderApp();" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;border:1px solid var(--slate-200);background:#fff;font-size:12px;font-weight:600;cursor:pointer;"><span style="min-width:22px;height:22px;border-radius:99px;background:${n > 0 ? cor : 'var(--slate-100)'};color:${n > 0 ? '#fff' : 'var(--slate-500)'};display:inline-flex;align-items:center;justify-content:center;font-weight:800;">${n}</span>${txt}</button>`;
+      const cats = {}; emps.forEach((e) => { const k = CATEGORIAS_LABELS[e.categoria] || e.categoria || 'Outros'; cats[k] = (cats[k] || 0) + 1; });
+      const ufs = {}; emps.forEach((e) => { const k = e.uf ? (e.cidade ? e.cidade + ' - ' + e.uf : e.uf) : 'Não informado'; ufs[k] = (ufs[k] || 0) + 1; });
+      const prodTotal = (state.masterProdutos || []).filter((p) => p.status !== 'inativo').length;
+      const sentTxt = F.av.length ? `${Math.round((F.pos / F.av.length) * 100)}% positivas` : 'sem avaliações';
+
+      return `<div style="display:flex;flex-direction:column;gap:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+          <div><div style="font-size:13px;color:var(--slate-600);">Olá, <strong>${escapeHtml((state.session && state.session.userName) || 'Master')}</strong> 👋</div>
+            <h1 style="margin:2px 0 0;font-size:25px;font-weight:800;">Visão Geral da Plataforma</h1></div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="masterAtualizarVisao()">↻ Atualizar</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${chip(pagPend, 'Pagamentos para conferir', 'pagamentos', 'var(--red-600)')}${chip(impPend, 'Impulsos pendentes', 'impulsos', 'var(--amber-600)')}
+          ${chip(tkPend, 'Chamados abertos', 'central_ajuda', 'var(--amber-600)')}${chip(avPend, 'Avaliações a moderar', 'avaliacoes', 'var(--amber-600)')}
+        </div>
+
+        <div class="grid-1 grid-2-sm grid-3-lg" style="gap:12px;">
+          ${mKpi('Ganho com planos (mês)', formatBRL(R.mesAtual), varTxt, '💰', 'var(--green-600)')}
+          ${mKpi('Receita acumulada', formatBRL(R.total), `${R.reqs.length} pagamento(s) confirmado(s) • ticket ${formatBRL(R.ticket)}`, '🏦')}
+          ${mKpi('Receita recorrente (MRR)', formatBRL(R.mrr), `projeção anual ${formatBRL(R.mrr * 12)}`, '🔁', 'var(--blue-700)')}
+          ${mKpi('Empresas cadastradas', mInt(emps.length), `${novasMes} nova(s) neste mês`, '🏢')}
+          ${mKpi('Empresas pagantes', mInt(R.pagantes), `${R.emTeste} em período grátis • ${R.semPlano} sem plano ativo`, '✅')}
+          ${mKpi('Produtos publicados', mInt(prodTotal), `${getActiveMasters().length} conta(s) Master ativa(s)`, '📦')}
+        </div>
+
+        <div class="grid-1 grid-2-lg" style="gap:14px;align-items:start;">
+          ${mSec('💵 Receita dos planos — últimos 6 meses', 'Pagamentos confirmados por mês', mChartBarras(R.porMes, { fmt: (v) => 'R$ ' + mInt(Math.round(v)), cor: M_COR.verde }))}
+          ${mSec('🧾 Receita por plano', 'De onde vem o dinheiro', R.porPlano.length ? mDonut(R.porPlano.map((p, i) => ({ label: p.label, val: p.val, txt: formatBRL(p.val), cor: [M_COR.azul, M_COR.verde, M_COR.roxo, M_COR.ambar][i % 4] })), 'R$ ' + mInt(Math.round(R.total))) : '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhum pagamento confirmado ainda.</p>')}
+        </div>
+
+        ${renderMasterTrafego()}
+
+        <div class="grid-1 grid-2-lg" style="gap:14px;align-items:start;">
+          ${mSec('⭐ Satisfação dos clientes com as lojas', `${F.av.length} avaliação(ões) • ${sentTxt}`, `
+            <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+              <div style="text-align:center;min-width:96px;"><div style="font-size:34px;font-weight:800;line-height:1;">${F.av.length ? F.media.toFixed(1).replace('.', ',') : '–'}</div><div style="color:#f59e0b;font-size:16px;letter-spacing:1px;">${mEstrelas(F.media)}</div></div>
+              <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:5px;">${[5, 4, 3, 2, 1].map((n) => `<div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="width:18px;color:var(--slate-600);">${n}★</span><div class="m-bar" style="flex:1;"><i style="width:${F.av.length ? (F.dist[n] / F.av.length) * 100 : 0}%;background:${n >= 4 ? M_COR.verde : n === 3 ? M_COR.ambar : M_COR.vermelho};"></i></div><span style="width:22px;text-align:right;color:var(--slate-500);">${F.dist[n]}</span></div>`).join('')}</div>
+            </div>
+            ${mDonut([{ label: 'Positivas (4–5★)', val: F.pos, cor: M_COR.verde }, { label: 'Neutras (3★)', val: F.neu, cor: M_COR.ambar }, { label: 'Negativas (1–2★)', val: F.neg, cor: M_COR.vermelho }], F.av.length ? Math.round((F.pos / F.av.length) * 100) + '%' : '–')}
+            ${F.denunciadas > 0 ? `<p style="margin:12px 0 0;font-size:12px;color:var(--red-600);font-weight:600;">⚠ ${F.denunciadas} avaliação(ões) denunciada(s) aguardando análise.</p>` : ''}`)}
+          ${mSec('💬 O que estão dizendo', 'Últimos comentários dos clientes e chamados dos lojistas', `
+            ${F.recentes.length ? F.recentes.map((a) => { const e = state.empresas.find((x) => x.id === a.companyId); return `<div style="padding:10px 0;border-bottom:1px solid var(--slate-100);font-size:13px;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${escapeHtml(a.clienteNome || 'Cliente')} <span style="color:#f59e0b;font-size:12px;">${'★'.repeat(Number(a.nota) || 5)}</span></strong><span style="font-size:11px;color:var(--slate-500);">${escapeHtml(e ? e.nome : '')}</span></div><div style="color:var(--slate-600);margin-top:2px;">${escapeHtml(String(a.comentario).slice(0, 140))}</div></div>`; }).join('') : '<p style="margin:0 0 6px;font-size:13px;color:var(--slate-500);">Nenhum comentário de cliente ainda.</p>'}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px;"><span class="badge badge-amber">${F.tkAbertos} chamado(s) aberto(s)</span><span class="badge badge-green">${F.tkResolvidos} resolvido(s)</span></div>
+            ${F.tkTipos.length ? mBarrasH(F.tkTipos, { cor: M_COR.ciano }) : '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhum chamado de lojista ainda.</p>'}`)}
+        </div>
+
+        <div class="grid-1 grid-2-lg" style="gap:14px;align-items:start;">
+          ${mSec('🏆 Lojas mais bem avaliadas', '', F.melhores.length ? mBarrasH(F.melhores.map((l) => ({ label: `${l.nome} (${l.qtd})`, val: Number(l.media.toFixed(1)) })), { fmt: (v) => String(v).replace('.', ',') + ' ★', cor: M_COR.verde }) : '<p style="margin:0;font-size:13px;color:var(--slate-500);">Ainda sem avaliações.</p>')}
+          ${mSec('🚩 Lojas que precisam de atenção', 'Média abaixo de 3,5', F.atencao.length ? mBarrasH(F.atencao.map((l) => ({ label: `${l.nome} (${l.qtd})`, val: Number(l.media.toFixed(1)) })), { fmt: (v) => String(v).replace('.', ',') + ' ★', cor: M_COR.vermelho }) : '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhuma loja com nota baixa. 👏</p>')}
+        </div>
+
+        <div class="grid-1 grid-3-lg" style="gap:14px;align-items:start;">
+          ${mSec('🏢 Novas empresas por mês', '', mChartBarras(novasPorMes, { cor: M_COR.azul }))}
+          ${mSec('🗂️ Empresas por categoria', '', mBarrasH(Object.entries(cats).map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val).slice(0, 6), { cor: M_COR.roxo }))}
+          ${mSec('📍 Empresas por localidade', 'Cidade e estado informados pelas lojas', mBarrasH(Object.entries(ufs).map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val).slice(0, 6), { cor: M_COR.ciano }))}
+        </div>
+      </div>`;
+    }
+
+    // ---------- permissões por conta Master ----------
+    function masterPermDraft(m) {
+      ui.permDraft = ui.permDraft || {};
+      if (!ui.permDraft[m.id]) {
+        const d = {};
+        masterAreasInfo().forEach((a) => { const p = (m.permissoesMaster || []).find((x) => x.area === a.area); d[a.area] = { ver: p ? Boolean(p.ver) : false, editar: p ? Boolean(p.editar) : false }; });
+        ui.permDraft[m.id] = d;
+      }
+      return ui.permDraft[m.id];
+    }
+    function masterPermResumo(m) {
+      const ps = (m.permissoesMaster || []).filter((p) => p.ver);
+      return `${ps.length} de ${masterAreasInfo().length} áreas • ${ps.filter((p) => p.editar).length} com edição`;
+    }
+    function masterPermToggle(uid, area, campo, val) {
+      const d = ui.permDraft && ui.permDraft[uid]; if (!d || !d[area]) return;
+      d[area][campo] = Boolean(val);
+      if (campo === 'editar' && val) d[area].ver = true;
+      if (campo === 'ver' && !val) d[area].editar = false;
+      renderApp();
+    }
+    function masterPermPreset(uid, tipo) {
+      const d = ui.permDraft && ui.permDraft[uid]; if (!d) return;
+      Object.keys(d).forEach((a) => {
+        d[a] = tipo === 'total' ? { ver: true, editar: a !== 'conta_master' } : tipo === 'leitura' ? { ver: true, editar: false } : { ver: false, editar: false };
+      });
+      renderApp();
+    }
+    function masterPermAbrir(uid) {
+      ui.permOpen = ui.permOpen === uid ? null : uid;
+      if (ui.permDraft) delete ui.permDraft[uid];
+      renderApp();
+    }
+    async function masterPermSalvar(uid) {
+      if (!isPlatformOwner() || !masterEhPrincipal()) { showToast('Só o Master principal altera permissões.', 'error'); return; }
+      const d = ui.permDraft && ui.permDraft[uid]; if (!d) return;
+      const rows = Object.keys(d).map((area) => ({ user_id: uid, area, can_view: Boolean(d[area].ver), can_edit: Boolean(d[area].ver && d[area].editar) }));
+      const r = await getSupabaseClient().from('master_permissions').upsert(rows, { onConflict: 'user_id,area' });
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      delete ui.permDraft[uid]; ui.permOpen = null;
+      await opDone('Permissões salvas! A conta vê o novo menu no próximo acesso ou ao atualizar a página.');
+    }
+    function masterPermBtn(m, current) {
+      if (m.isPrimaryMaster || !(current && current.isPrimaryMaster)) return '';
+      return `<button type="button" class="btn btn-primary btn-sm" onclick="masterPermAbrir('${escapeHtml(m.id)}')">🔑 ${ui.permOpen === m.id ? 'Fechar permissões' : 'Permissões'}</button>`;
+    }
+    function masterPermBlock(m, current) {
+      if (m.isPrimaryMaster) return `<div style="margin-top:10px;font-size:12px;color:var(--slate-600);">👑 O Master principal tem acesso total a todas as áreas.</div>`;
+      const resumo = `<div style="margin-top:10px;font-size:12px;color:var(--slate-600);">🔑 Acessos: <strong>${escapeHtml(masterPermResumo(m))}</strong></div>`;
+      const souPrincipal = Boolean(current && current.isPrimaryMaster);
+      if (!souPrincipal || ui.permOpen !== m.id) return resumo;
+      const d = masterPermDraft(m);
+      return resumo + `<div style="margin-top:10px;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--blue-100);">
+        <strong style="font-size:13px;display:block;">O que ${escapeHtml(m.nome)} pode acessar</strong>
+        <p style="margin:2px 0 10px;font-size:12px;color:var(--slate-500);"><b>Ver</b> mostra a área no menu. <b>Editar</b> permite alterar. A trava vale também no banco de dados.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="masterPermPreset('${escapeHtml(m.id)}','total')">Acesso total</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="masterPermPreset('${escapeHtml(m.id)}','leitura')">Somente ver</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="masterPermPreset('${escapeHtml(m.id)}','nenhum')">Nenhum</button></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Área</th><th style="text-align:center;">Ver</th><th style="text-align:center;">Editar</th></tr></thead><tbody>
+          ${masterAreasInfo().map((a) => `<tr><td><strong>${escapeHtml(a.label)}</strong>${a.extra ? `<div style="font-size:11px;color:var(--slate-500);">${escapeHtml(a.extra)}</div>` : ''}</td>
+            <td style="text-align:center;"><input type="checkbox" ${d[a.area].ver ? 'checked' : ''} onchange="masterPermToggle('${escapeHtml(m.id)}','${a.area}','ver',this.checked)" /></td>
+            <td style="text-align:center;"><input type="checkbox" ${d[a.area].editar ? 'checked' : ''} onchange="masterPermToggle('${escapeHtml(m.id)}','${a.area}','editar',this.checked)" /></td></tr>`).join('')}
+        </tbody></table></div>
+        <div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary btn-sm" onclick="masterPermSalvar('${escapeHtml(m.id)}')">Salvar permissões</button><button type="button" class="btn btn-outline btn-sm" onclick="masterPermAbrir('${escapeHtml(m.id)}')">Cancelar</button></div></div>`;
+    }
+
+    // ---------- contagem de acessos (anônimos) ----------
+    function wgVisitanteId() {
+      try {
+        let v = localStorage.getItem('wg_vid');
+        if (!v) { v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('wg_vid', v); }
+        return v;
+      } catch (e) { return ''; }
+    }
+    var wgVisitasEnviadas = {};
+    function wgRegistrarVisita() {
+      try {
+        if (state.session && state.session.userId) return;           // equipe e Master logados não contam
+        const sb = getSupabaseClient(); if (!sb) return;
+        let codigo = null;
+        if (state.view === 'home') codigo = '';
+        else if (state.view === 'vitrine') codigo = String(state.vitrineCodigo || '').trim().toUpperCase();
+        if (codigo === null) return;
+        if (wgVisitasEnviadas[codigo]) return;
+        const vid = wgVisitanteId(); if (!vid) return;
+        wgVisitasEnviadas[codigo] = true;
+        Promise.resolve(sb.rpc('track_visit', { p_codigo: codigo, p_sessao: vid })).catch(() => {});
+      } catch (e) {}
+    }
+
+    // ---------- busca do portal: produtos + lojas + localidade ----------
+    var UF_LISTA = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+    function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+    function portalLocalOk(e) {
+      const uf = ui.portalUf || '', cid = ui.portalCidade || '';
+      if (uf && String(e.uf || '').toUpperCase() !== uf) return false;
+      if (cid && semAcento(e.cidade) !== semAcento(cid)) return false;
+      return true;
+    }
+    function portalSetUf(v) { ui.portalUf = v; ui.portalCidade = ''; try { localStorage.setItem('wg_portal_local', JSON.stringify({ uf: ui.portalUf, cidade: '' })); } catch (e) {} renderApp(); }
+    function portalSetCidade(v) { ui.portalCidade = v; try { localStorage.setItem('wg_portal_local', JSON.stringify({ uf: ui.portalUf || '', cidade: v })); } catch (e) {} renderApp(); }
+    function portalLimparLocal() { ui.portalUf = ''; ui.portalCidade = ''; try { localStorage.removeItem('wg_portal_local'); } catch (e) {} renderApp(); }
+    function portalBuscar(valor) {
+      const q = String(valor || '').trim().toLowerCase();
+      const pool = state.empresas.filter((e) => isLojaPublicaAtiva(e));
+      const exata = q && pool.find((e) => String(e.codigoExclusivo).toLowerCase() === q);
+      if (exata) { abrirVitrine(exata.codigoExclusivo); return; }
+      const sec = document.getElementById('secaoTodasLojas'); if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    }
+    function portalProdutoCard(p, e) {
+      const foto = p.fotoUrl || generateSVGDataUri('#2563eb', '#ffffff', String(p.nome || '?').slice(0, 2).toUpperCase(), 300, 220);
+      return `<div class="card" style="overflow:hidden;display:flex;flex-direction:column;">
+        <img src="${escapeHtml(foto)}" alt="${escapeHtml(p.nome)}" style="width:100%;height:132px;object-fit:cover;background:var(--slate-100);" />
+        <div style="padding:12px;display:flex;flex-direction:column;gap:3px;flex:1;">
+          <strong style="font-size:14px;">${escapeHtml(p.nome)}</strong>
+          <span style="font-size:15px;font-weight:800;color:var(--blue-700);">${formatBRL(p.preco)}</span>
+          <span style="font-size:12px;color:var(--slate-600);">${escapeHtml(e.nome)}${e.cidade || e.uf ? ' • 📍 ' + escapeHtml([e.cidade, e.uf].filter(Boolean).join(' - ')) : ''}</span>
+          ${p.quantidade <= 0 ? '<span class="badge badge-amber" style="align-self:flex-start;">Indisponível no momento</span>' : ''}
+        </div>
+        <div style="padding:0 12px 12px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="abrirVitrine('${escapeHtml(e.codigoExclusivo)}', false, 'produtos')">Ver na loja</button></div></div>`;
+    }
+    function renderHomeView() {
+      if (ui.portalUf === undefined) { try { const s = JSON.parse(localStorage.getItem('wg_portal_local') || 'null'); ui.portalUf = (s && s.uf) || ''; ui.portalCidade = (s && s.cidade) || ''; } catch (e) { ui.portalUf = ''; ui.portalCidade = ''; } }
+      const lojasPublicas = state.empresas.filter((e) => isLojaPublicaAtiva(e));
+      const q = semAcento(String(ui.portalSearch || '').trim());
+      const cat = ui.portalCategory || 'todas';
+      const temLocal = Boolean(ui.portalUf || ui.portalCidade);
+      const ufsDisp = Array.from(new Set(lojasPublicas.map((e) => String(e.uf || '').toUpperCase()).filter(Boolean))).sort();
+      const cidadesDisp = Array.from(new Set(lojasPublicas.filter((e) => !ui.portalUf || String(e.uf || '').toUpperCase() === ui.portalUf).map((e) => String(e.cidade || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      const lojaOk = (e) => (cat === 'todas' || e.categoria === cat) && portalLocalOk(e);
+      const filtradas = lojasPublicas.filter((e) => lojaOk(e) && (!q || semAcento(e.nome).includes(q) || semAcento(e.codigoExclusivo).includes(q) || semAcento(e.descricao).includes(q)));
+      const idsOk = new Set(lojasPublicas.filter(lojaOk).map((e) => e.id));
+      const produtosAch = q ? state.produtos.filter((p) => p._pub && p.status !== 'inativo' && idsOk.has(p.companyId) && (semAcento(p.nome).includes(q) || semAcento(p.categoria).includes(q) || semAcento(p.descricao).includes(q))).slice(0, 36) : [];
+      const destaques = lojasPublicas.filter((e) => e.destaquePortal && lojaOk(e)).slice(0, 3);
+      const servicosAch = q ? state.servicos.filter((s) => s._pub && s.ativo !== false && idsOk.has(s.companyId) && (semAcento(s.nome).includes(q) || semAcento(s.descricao).includes(q))).slice(0, 36) : [];
+
+      return `
+        ${renderPublicHeader()}
+        ${renderPortalAdBanner()}
+        <main style="flex:1;">
+          <section class="hero-portal">
+            <div class="container">
+              <span class="badge badge-blue">Portal de Lojas &amp; Serviços WG Gestão</span>
+              <h1 style="margin:12px auto 8px;max-width:720px;font-size:clamp(26px,4vw,40px);font-weight:800;line-height:1.15;">Encontre produtos, lojas e serviços perto de você</h1>
+              <p style="margin:0 auto;max-width:580px;font-size:15px;color:var(--slate-600);">Pesquise por produto, serviço, loja ou código exclusivo e filtre por cidade.</p>
+              <form id="heroSearchForm" class="hero-search-bar hero-search-wide">
+                <input id="heroSearchInput" type="text" value="${escapeHtml(ui.portalSearch)}" oninput="ui.portalSearch=this.value; renderPreserveFocus('heroSearchInput');" placeholder="Buscar produto, serviço, loja ou código..." />
+                <div class="hero-loc">
+                  <span aria-hidden="true">📍</span>
+                  <select onchange="portalSetUf(this.value)" aria-label="Estado"><option value="">Estado</option>${ufsDisp.map((u) => `<option value="${u}" ${ui.portalUf === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
+                  <select onchange="portalSetCidade(this.value)" aria-label="Cidade"><option value="">Cidade</option>${cidadesDisp.map((c) => `<option value="${escapeHtml(c)}" ${semAcento(ui.portalCidade) === semAcento(c) ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+                  ${temLocal ? `<button type="button" class="hero-loc-x" title="Limpar localidade" aria-label="Limpar localidade" onclick="portalLimparLocal()">✕</button>` : ''}
+                </div>
+                <button type="submit" class="btn btn-primary">Buscar</button>
+              </form>
+              <div style="display:flex;gap:8px;overflow-x:auto;justify-content:center;margin-top:14px;padding-bottom:4px;">
+                ${Object.entries(CATEGORIAS_LABELS).map(([k, lbl]) => `<button type="button" class="btn btn-sm ${cat === k ? 'btn-primary' : 'btn-outline'}" onclick="ui.portalCategory='${escapeHtml(k)}'; renderApp();">${escapeHtml(lbl)}</button>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section id="secaoTodasLojas" class="container" style="padding-top:32px;padding-bottom:44px;display:flex;flex-direction:column;gap:28px;">
+            ${q && (produtosAch.length > 0 || servicosAch.length === 0) ? `<div>
+                <h2 style="margin:0 0 12px;font-size:19px;font-weight:800;">Produtos encontrados (${produtosAch.length})</h2>
+                ${produtosAch.length === 0
+                  ? `<div class="card" style="padding:24px;text-align:center;color:var(--slate-500);font-size:14px;">Nenhum produto ou serviço com “${escapeHtml(ui.portalSearch)}”${temLocal ? ' nessa localidade' : ''}. ${temLocal ? 'Tente limpar o filtro de local.' : ''}</div>`
+                  : `<div class="grid-1 grid-2-sm grid-3-lg" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));display:grid;gap:14px;">${produtosAch.map((p) => portalProdutoCard(p, state.empresas.find((x) => x.id === p.companyId))).join('')}</div>`}
+              </div>` : ''}
+            ${portalServicosBloco(servicosAch, q, temLocal)}
+            ${destaques.length > 0 && !q && cat === 'todas' ? `<div><h2 style="margin:0 0 12px;font-size:19px;font-weight:800;">Lojas em Destaque</h2><div class="grid-1 grid-2-sm grid-3-lg">${destaques.map((e) => renderStoreCard(e)).join('')}</div></div>` : ''}
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;"><h2 style="margin:0;font-size:19px;font-weight:800;">${q ? 'Lojas' : 'Todas as Lojas'} (${filtradas.length})${temLocal ? ` <span style="font-size:13px;font-weight:600;color:var(--slate-500);">em ${escapeHtml([ui.portalCidade, ui.portalUf].filter(Boolean).join(' - '))}</span>` : ''}</h2></div>
+              ${filtradas.length === 0
+                ? `<div class="card" style="padding:36px;text-align:center;color:var(--slate-500);"><p style="margin:0 0 12px;font-size:14px;">Nenhuma loja publicada encontrada${temLocal ? ' nessa localidade' : ' no momento'}.</p>${temLocal ? `<button type="button" class="btn btn-outline btn-sm" onclick="portalLimparLocal()">Ver lojas de todas as localidades</button>` : `<button type="button" class="btn btn-primary btn-sm" onclick="state.authMode='register'; state.view='auth'; renderApp();">Criar Minha Loja</button>`}</div>`
+                : `<div class="grid-1 grid-2-sm grid-3-lg">${filtradas.map((e) => renderStoreCard(e)).join('')}</div>`}
+            </div>
+          </section>
+        </main>
+        ${renderPublicFooter()}
+      `;
+    }
+
+    // renderApp passa a registrar o acesso (portal/loja) depois de desenhar a tela
+    var _renderAppF14 = renderApp;
+    renderApp = function () { _renderAppF14.apply(this, arguments); wgRegistrarVisita(); };
+
+
+    // =========================================================================
+    // FASE 16 — busca de serviços no portal, anúncios do próprio site (Master) e agenda automática
+    // =========================================================================
+
+    // ---------- 1) Busca de serviços no portal ----------
+    function portalServicoCard(s, e) {
+      const foto = s.fotoUrl || generateSVGDataUri('#0f766e', '#ffffff', String(s.nome || '?').slice(0, 2).toUpperCase(), 300, 220);
+      return `<div class="card" style="overflow:hidden;display:flex;flex-direction:column;">
+        <img src="${escapeHtml(foto)}" alt="${escapeHtml(s.nome)}" style="width:100%;height:132px;object-fit:cover;background:var(--slate-100);" />
+        <div style="padding:12px;display:flex;flex-direction:column;gap:3px;flex:1;">
+          <span class="badge badge-blue" style="align-self:flex-start;">Serviço</span>
+          <strong style="font-size:14px;">${escapeHtml(s.nome)}</strong>
+          <span style="font-size:15px;font-weight:800;color:var(--blue-700);">${formatBRL(s.preco)}${s.duracaoMin ? ` <span style="font-size:12px;font-weight:600;color:var(--slate-500);">• ⏱ ${escapeHtml(String(s.duracaoMin))} min</span>` : ''}</span>
+          <span style="font-size:12px;color:var(--slate-600);">${escapeHtml(e.nome)}${e.cidade || e.uf ? ' • 📍 ' + escapeHtml([e.cidade, e.uf].filter(Boolean).join(' - ')) : ''}</span>
+        </div>
+        <div style="padding:0 12px 12px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="abrirVitrine('${escapeHtml(e.codigoExclusivo)}', false, 'servicos')">${e.agendaNoSite ? 'Ver horários e agendar' : 'Ver na loja'}</button></div></div>`;
+    }
+    function portalServicosBloco(lista, q, temLocal) {
+      if (!q || lista.length === 0) return '';
+      return `<div><h2 style="margin:0 0 12px;font-size:19px;font-weight:800;">Serviços encontrados (${lista.length})</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;">${lista.map((s) => portalServicoCard(s, state.empresas.find((x) => x.id === s.companyId))).join('')}</div></div>`;
+    }
+
+    // ---------- 2) Anúncios do próprio site (Master) ----------
+    function adEhPlataforma(ad) { return Boolean(ad && ad.plataforma); }
+    function adFecharApos(ad) { const v = Number(ad && ad.fecharApos); return isFinite(v) ? Math.min(60, Math.max(0, Math.round(v))) : 5; }
+    function adAbrirDestino(ad) {
+      const link = String(ad.linkDestino || '');
+      const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+      if (/^https?:\/\//i.test(link)) { window.open(link, '_blank', 'noopener,noreferrer'); renderApp(); return; }
+      if (link.startsWith('#/loja/')) { const p = link.replace('#/loja/', '').split('/'); abrirVitrine(p[0], false, p[1] || 'inicio'); return; }
+      if (link === '#/cadastro') { state.authMode = 'register'; state.view = 'auth'; renderApp(); return; }
+      if (link === '#/planos') { state.view = 'planos'; renderApp(); return; }
+      if (anunciante) { abrirVitrine(anunciante.codigoExclusivo); return; }
+      renderApp();
+    }
+    function adElegivel(ad, scope, atual, companyId) {
+      if (!ad || ad.ativo === false) return false;
+      if (ad.pagamentoStatus !== 'Pago' && ad.pagamentoStatus !== 'Liberado pelo Master') return false;
+      const today = todayISO();
+      if (ad.dataInicio && today < ad.dataInicio) return false;
+      if (ad.dataFim && today > ad.dataFim) return false;
+      if (!adEhPlataforma(ad)) {
+        if (companyId && ad.anuncianteCompanyId === companyId) return false;
+        const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+        if (!anunciante || !isLojaPublicaAtiva(anunciante)) return false;
+      }
+      return adCanShow(ad, scope, atual);
+    }
+    function adEscolher(scope, atualId, companyId) {
+      const todos = state.anunciosPatrocinados || [];
+      const ok = todos.filter((ad) => adElegivel(ad, scope, atualId === ad.id, companyId));
+      return ok.find((a) => adEhPlataforma(a)) || ok[0] || null;   // anúncio do próprio site tem prioridade
+    }
+    function adBannerHtml(ad, scope, st) {
+      // st: { remainingSec, canClose }
+      const plat = adEhPlataforma(ad);
+      const anunciante = state.empresas.find((e) => e.id === ad.anuncianteCompanyId);
+      const fn = scope === 'p' ? 'clickPortalAd' : 'clickSponsoredAd';
+      const fechar = scope === 'p' ? 'portalAdState.dismissed=true; renderApp();' : 'sponsoredBannerState.dismissedForVisit=true; renderApp();';
+      const idSec = scope === 'p' ? 'portalAdSec' : 'sponsoredCountdownSec';
+      const sec = Math.max(0, st.remainingSec);
+      const rotulo = plat ? `Fechar em ${sec}s` : `${sec}s`;
+      const mostrarX = !plat || st.canClose;
+      const botao = plat ? (ad.botaoTexto || 'Conhecer →') : 'Visitar loja anunciante →';
+      return `
+        <div class="sponsored-top-banner">
+          <div class="sponsored-top-bar">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge ${plat ? 'badge-blue' : 'badge-slate'}">${plat ? 'WG Gestão' : 'Patrocinado'}</span>
+              <span>${plat ? `<strong>${escapeHtml(ad.titulo)}</strong>${ad.texto ? ' • ' + escapeHtml(ad.texto) : ''}` : `<strong>${escapeHtml(anunciante ? anunciante.nome : 'Loja Parceira')}</strong>${ad.titulo ? ' • ' + escapeHtml(ad.titulo) : ''}`}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              ${(!plat || !mostrarX) ? `<span id="${idSec}" style="font-size:10px;color:var(--slate-400);">${rotulo}</span>` : ''}
+              <button type="button" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:11px;" onclick="${fn}('${escapeHtml(ad.id)}')">${escapeHtml(botao)}</button>
+              ${mostrarX ? `<button type="button" aria-label="Fechar anúncio" title="Fechar anúncio" style="border:1px solid var(--slate-200);background:#fff;border-radius:99px;width:24px;height:24px;color:var(--slate-600);font-weight:800;cursor:pointer;line-height:1;" onclick="${fechar}">✕</button>` : ''}
+            </div>
+          </div>
+          ${ad.imagemUrl ? `<img src="${escapeHtml(ad.imagemUrl)}" alt="${plat ? 'Anúncio WG Gestão' : 'Patrocinado'}" class="sponsored-top-img" onclick="${fn}('${escapeHtml(ad.id)}')" />` : ''}
+        </div>`;
+    }
+    function adDuracaoInicial(ad) { return adEhPlataforma(ad) ? adFecharApos(ad) : Math.min(10, Math.max(5, Number(ad.duracaoSegundos) || 7)); }
+
+    // portal (tela inicial)
+    function getPortalAd() { return adEscolher('p', portalAdState.adId, null); }
+    function renderPortalAdBanner() {
+      const ad = getPortalAd(); if (!ad) return '';
+      const mesmo = portalAdState.adId === ad.id;
+      if (mesmo && portalAdState.dismissed) return '';
+      if (mesmo && !adEhPlataforma(ad) && portalAdState.remainingSec <= 0) return '';
+      return adBannerHtml(ad, 'p', mesmo ? { remainingSec: portalAdState.remainingSec, canClose: portalAdState.canClose } : { remainingSec: adDuracaoInicial(ad), canClose: adEhPlataforma(ad) && adFecharApos(ad) === 0 });
+    }
+    function startPortalAdTimer() {
+      if (portalAdTimer) { clearInterval(portalAdTimer); portalAdTimer = null; }
+      const ad = getPortalAd(); if (!ad) return;
+      const plat = adEhPlataforma(ad);
+      if (portalAdState.adId !== ad.id) {
+        portalAdState = { adId: ad.id, remainingSec: adDuracaoInicial(ad), dismissed: false, canClose: plat && adFecharApos(ad) === 0 };
+        adRegisterView(ad.id, 'p');
+      }
+      if (portalAdState.dismissed || portalAdState.remainingSec <= 0) return;
+      portalAdTimer = setInterval(() => {
+        const el = document.getElementById('portalAdSec');
+        if (!el && !plat) { clearInterval(portalAdTimer); portalAdTimer = null; return; }
+        portalAdState.remainingSec -= 1;
+        if (portalAdState.remainingSec <= 0) {
+          clearInterval(portalAdTimer); portalAdTimer = null;
+          if (plat) { portalAdState.canClose = true; renderApp(); } else { portalAdState.dismissed = true; renderApp(); }
+          return;
+        }
+        if (el) el.textContent = plat ? `Fechar em ${portalAdState.remainingSec}s` : portalAdState.remainingSec + 's';
+      }, 1000);
+    }
+    function clickPortalAd(adId) {
+      const ad = (state.anunciosPatrocinados || []).find((a) => a.id === adId); if (!ad) return;
+      portalAdState.dismissed = true; adAbrirDestino(ad);
+    }
+    // lojas (vitrine)
+    function getActiveSponsoredAdForStore(companyId) {
+      const atual = sponsoredBannerState.companyId === companyId ? sponsoredBannerState.adId : null;
+      return adEscolher('l', atual, companyId);
+    }
+    function renderSponsoredBanner(emp) {
+      const ad = getActiveSponsoredAdForStore(emp.id); if (!ad) return '';
+      const mesmo = sponsoredBannerState.companyId === emp.id && sponsoredBannerState.adId === ad.id;
+      if (mesmo && sponsoredBannerState.dismissedForVisit) return '';
+      if (mesmo && !adEhPlataforma(ad) && sponsoredBannerState.remainingSec <= 0) return '';
+      return adBannerHtml(ad, 'l', mesmo ? { remainingSec: sponsoredBannerState.remainingSec, canClose: sponsoredBannerState.canClose } : { remainingSec: adDuracaoInicial(ad), canClose: adEhPlataforma(ad) && adFecharApos(ad) === 0 });
+    }
+    function startOrUpdateSponsoredTimer(emp) {
+      if (sponsoredTimer) { clearInterval(sponsoredTimer); sponsoredTimer = null; }
+      if (!emp || state.view !== 'vitrine') return;
+      const ad = getActiveSponsoredAdForStore(emp.id); if (!ad) return;
+      const plat = adEhPlataforma(ad);
+      if (sponsoredBannerState.companyId !== emp.id || sponsoredBannerState.adId !== ad.id) {
+        sponsoredBannerState = { companyId: emp.id, adId: ad.id, remainingSec: adDuracaoInicial(ad), dismissedForVisit: false, canClose: plat && adFecharApos(ad) === 0 };
+        adRegisterView(ad.id, 'l');
+      }
+      if (sponsoredBannerState.dismissedForVisit || sponsoredBannerState.remainingSec <= 0) return;
+      sponsoredTimer = setInterval(() => {
+        if (state.view !== 'vitrine') { clearInterval(sponsoredTimer); sponsoredTimer = null; return; }
+        sponsoredBannerState.remainingSec -= 1;
+        if (sponsoredBannerState.remainingSec <= 0) {
+          clearInterval(sponsoredTimer); sponsoredTimer = null;
+          if (plat) { sponsoredBannerState.canClose = true; renderApp(); } else { sponsoredBannerState.dismissedForVisit = true; renderApp(); }
+          return;
+        }
+        const secEl = document.getElementById('sponsoredCountdownSec');
+        if (secEl) secEl.textContent = plat ? `Fechar em ${sponsoredBannerState.remainingSec}s` : sponsoredBannerState.remainingSec + 's';
+      }, 1000);
+    }
+    function clickSponsoredAd(adId) {
+      const ad = (state.anunciosPatrocinados || []).find((a) => a.id === adId); if (!ad) return;
+      sponsoredBannerState.dismissedForVisit = true; adAbrirDestino(ad);
+    }
+
+    // ---- formulário do Master ----
+    function getAdDraft() {
+      if (!ui.adDraft) {
+        ui.adDraft = { tipo: 'plataforma', anunciante: '', titulo: '', texto: '', botao: '', fechar: 5, duracao: 7, destTipo: 'cadastro', destLoja: '', link: '', inicio: todayISO(), fim: addDaysISO(todayISO(), 30), pagamento: 'Liberado pelo Master', ativo: true, targets: [], maxPortal: 3, maxLojas: 3, imgUrl: '', file: null, existingImg: '', error: '', saving: false };
+      }
+      return ui.adDraft;
+    }
+    function adDestinoDeLink(link) {
+      link = String(link || '');
+      if (link.startsWith('#/loja/')) return { destTipo: 'loja', destLoja: (state.empresas.find((e) => String(e.codigoExclusivo).toUpperCase() === link.replace('#/loja/', '').split('/')[0].toUpperCase()) || {}).id || '', link: '' };
+      if (link === '#/cadastro') return { destTipo: 'cadastro', destLoja: '', link: '' };
+      if (link === '#/planos') return { destTipo: 'planos', destLoja: '', link: '' };
+      if (/^https?:\/\//i.test(link)) return { destTipo: 'link', destLoja: '', link };
+      return { destTipo: 'anunciante', destLoja: '', link: '' };
+    }
+    function iniciarEdicaoAnuncio(adId) {
+      const ad = (state.anunciosPatrocinados || []).find((a) => a.id === adId);
+      if (!ad || !isPlatformOwner()) return;
+      descartarRascunhoAnuncio();
+      ui.editingAdId = adId;
+      ui.adDraft = Object.assign({
+        tipo: adEhPlataforma(ad) ? 'plataforma' : 'loja', anunciante: ad.anuncianteCompanyId || '', titulo: ad.titulo || '', texto: ad.texto || '', botao: ad.botaoTexto || '', fechar: adFecharApos(ad),
+        duracao: ad.duracaoSegundos || 7, inicio: ad.dataInicio || todayISO(), fim: ad.dataFim || addDaysISO(todayISO(), 30), pagamento: ad.pagamentoStatus || 'Pendente', ativo: ad.ativo !== false, targets: [],
+        maxPortal: ad.maxPortal == null ? 3 : ad.maxPortal, maxLojas: ad.maxLojas == null ? 3 : ad.maxLojas, imgUrl: '', file: null, existingImg: ad.imagemUrl || '', error: '', saving: false,
+      }, adDestinoDeLink(ad.linkDestino));
+      renderApp();
+    }
+    function adCalcLink(d) {
+      if (d.destTipo === 'cadastro') return '#/cadastro';
+      if (d.destTipo === 'planos') return '#/planos';
+      if (d.destTipo === 'loja') { const e = state.empresas.find((x) => x.id === d.destLoja); return e ? '#/loja/' + e.codigoExclusivo : ''; }
+      if (d.destTipo === 'link') return String(d.link || '').trim();
+      return '';
+    }
+    async function salvarAnuncioPatrocinado() {
+      if (!isPlatformOwner()) return;
+      const d = getAdDraft(); if (d.saving) return;
+      const form = document.getElementById('masterAdForm');
+      if (form && !form.checkValidity()) { form.reportValidity(); return; }
+      const plat = d.tipo === 'plataforma';
+      const titulo = String(d.titulo || '').trim();
+      const link = adCalcLink(d);
+      const maxPortal = Math.min(100, Math.max(0, Math.round(Number(d.maxPortal == null ? 3 : d.maxPortal)) || 0));
+      const maxLojas = Math.min(100, Math.max(0, Math.round(Number(d.maxLojas == null ? 3 : d.maxLojas)) || 0));
+      if (!plat && !d.anunciante) { showToast('Selecione a loja anunciante.', 'error'); return; }
+      if (!titulo) { showToast('Informe o título.', 'error'); return; }
+      if (!d.inicio || !d.fim || d.fim < d.inicio) { showToast('A data de fim deve ser igual ou posterior à data de início.', 'error'); return; }
+      if (d.destTipo === 'loja' && !link) { showToast('Escolha a loja de destino.', 'error'); return; }
+      if (d.destTipo === 'link' && !/^https?:\/\//i.test(link)) { showToast('Link inválido: use https://...', 'error'); return; }
+      let imagemUrl = d.existingImg || '', imagemPath = '';
+      if (d.file) {
+        d.saving = true; d.error = ''; renderApp();
+        try { const up = await uploadImagemStorage(d.file, 'master_ads', 'anuncios'); imagemUrl = up.url; imagemPath = up.path; }
+        catch (err) { d.saving = false; d.error = String((err && err.message) || err); showToast('Erro no upload do banner. O anúncio NÃO foi salvo.', 'error'); renderApp(); return; }
+        d.saving = false;
+      }
+      const semBanner = !imagemUrl;
+      if (semBanner) imagemUrl = generateSVGDataUri('#1e3a8a', '#ffffff', titulo, 960, 240);
+      const row = {
+        anunciante_company_id: plat ? null : d.anunciante, plataforma: plat, titulo, texto: plat ? String(d.texto || '').trim().slice(0, 140) : '', botao_texto: plat ? String(d.botao || '').trim().slice(0, 30) : '',
+        fechar_apos_segundos: Math.min(60, Math.max(0, Math.round(Number(d.fechar)) || 0)), imagem_url: imagemUrl, link_destino: link,
+        duracao_segundos: Math.min(10, Math.max(5, Number(d.duracao) || 7)), data_inicio: d.inicio, data_fim: d.fim, pagamento_status: plat && d.pagamento === 'Pendente' ? 'Liberado pelo Master' : d.pagamento,
+        ativo: d.ativo !== false, max_exibicoes_portal: maxPortal, max_exibicoes_lojas: maxLojas,
+      };
+      if (imagemPath) row.imagem_path = imagemPath;
+      const sb = getSupabaseClient();
+      if (ui.editingAdId) {
+        const u = await sb.from('sponsored_ads').update(row).eq('id', ui.editingAdId);
+        if (u.error) { showToast(/plataforma|texto|botao|fechar|check|constraint/i.test(String(u.error.message)) ? 'Rode o SQL 18 (wg_18_anuncios_site_agenda_auto.sql) no Supabase antes de salvar anúncios do site.' : opErrMsg(u.error), 'error'); return; }
+      } else {
+        const i = await sb.from('sponsored_ads').insert(row).select('id').single();
+        if (i.error || !i.data) { showToast(i.error && /plataforma|texto|botao|fechar|null value|check|constraint/i.test(String(i.error.message)) ? 'Rode o SQL 18 (wg_18_anuncios_site_agenda_auto.sql) no Supabase antes de salvar anúncios do site.' : opErrMsg(i.error), 'error'); return; }
+      }
+      descartarRascunhoAnuncio();
+      await opDone(semBanner ? 'Anúncio salvo com banner automático (nenhuma imagem enviada).' : 'Anúncio salvo!');
+    }
+    function renderAdPreview() {
+      const d = getAdDraft(); const plat = d.tipo === 'plataforma';
+      const anunciante = (state.empresas.find((e) => e.id === d.anunciante) || {}).nome || '';
+      const img = d.imgUrl || d.existingImg;
+      return `<div id="adPreview" style="border:1px dashed var(--slate-300);border-radius:12px;padding:10px;">
+        <div style="font-size:11px;color:var(--slate-500);margin-bottom:6px;">Pré-visualização${plat ? ` (o X aparece após ${escapeHtml(String(Math.min(60, Math.max(0, Number(d.fechar) || 0))))}s)` : ` (${escapeHtml(String(Math.min(10, Math.max(5, Number(d.duracao) || 7))))}s)`}</div>
+        <div style="position:relative;border-radius:10px;overflow:hidden;background:var(--slate-100);">
+          ${img ? `<img src="${escapeHtml(img)}" alt="Banner" style="width:100%;max-height:160px;object-fit:cover;display:block;" />` : '<div style="padding:26px;text-align:center;font-size:12px;color:var(--slate-500);">Sem imagem: será usado um banner automático com o título.</div>'}
+          <span class="badge ${plat ? 'badge-blue' : 'badge-slate'}" style="position:absolute;top:8px;left:8px;">${plat ? 'WG Gestão' : 'Patrocinado'}</span>
+        </div>
+        <div style="font-size:12px;margin-top:6px;"><strong>${escapeHtml(plat ? (d.titulo || '') : anunciante)}</strong>${plat ? (d.texto ? ' • ' + escapeHtml(d.texto) : '') : (d.titulo ? ' • ' + escapeHtml(d.titulo) : '')}
+          ${plat ? `<span class="btn btn-primary btn-sm" style="margin-left:6px;padding:2px 8px;font-size:11px;pointer-events:none;">${escapeHtml(d.botao || 'Conhecer →')}</span>` : ''}</div>
+      </div>`;
+    }
+    function adSetTipo(t) { const d = getAdDraft(); d.tipo = t; if (t === 'plataforma' && d.pagamento === 'Pendente') d.pagamento = 'Liberado pelo Master'; renderApp(); }
+    function renderMasterAnunciosTab() {
+      const d = getAdDraft(); const plat = d.tipo === 'plataforma';
+      const editAd = ui.editingAdId ? (state.anunciosPatrocinados || []).find((a) => a.id === ui.editingAdId) : null;
+      if (!d.anunciante && state.empresas[0]) d.anunciante = state.empresas[0].id;
+      if (!d.destLoja && state.empresas[0]) d.destLoja = state.empresas[0].id;
+      registerUploadSlot('ad-form', {
+        companyId: 'master_ads', folder: 'anuncios', keepForm: true, value: d.imgUrl || d.existingImg,
+        onFile: (file, blobUrl) => {
+          d.file = file; d.error = '';
+          if (file) { d.imgUrl = blobUrl; } else { d.imgUrl = ''; d.existingImg = ''; }
+          setTimeout(() => { const el = document.getElementById('adPreview'); if (el) el.outerHTML = renderAdPreview(); }, 0);
+        },
+      });
+      const nomeEmp = (id) => (state.empresas.find((e) => e.id === id) || {}).nome || '—';
+      const lojasOpt = (sel) => state.empresas.map((e) => `<option value="${escapeHtml(e.id)}" ${sel === e.id ? 'selected' : ''}>${escapeHtml(e.nome)} (${escapeHtml(e.codigoExclusivo)})</option>`).join('');
+      const destinos = [['cadastro', 'Página de cadastro (Criar minha loja)'], ['planos', 'Página de planos'], ['loja', 'Uma loja do portal'], ['link', 'Link externo (site)']].concat(plat ? [] : [['anunciante', 'A própria loja anunciante']]);
+      return `
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card" style="padding:18px;">
+            <strong style="display:block;font-size:16px;margin-bottom:10px;">${editAd ? 'Editar anúncio' : '+ Novo anúncio'}</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <button type="button" class="btn btn-sm ${plat ? 'btn-primary' : 'btn-outline'}" onclick="adSetTipo('plataforma')">📣 Anúncio do WG Gestão (divulgar o site/painel)</button>
+              <button type="button" class="btn btn-sm ${!plat ? 'btn-primary' : 'btn-outline'}" onclick="adSetTipo('loja')">🏪 Anúncio de uma loja</button>
+            </div>
+            <form id="masterAdForm" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-1 grid-2-sm grid-3-lg" style="gap:10px;">
+                ${plat ? '' : `<div><label class="label">Loja anunciante</label><select id="adAnunciante" class="select" onchange="getAdDraft().anunciante=this.value; refreshAdPreview()">${lojasOpt(d.anunciante)}</select></div>`}
+                <div><label class="label">Título</label><input id="adTitulo" type="text" class="input" required maxlength="80" value="${escapeHtml(d.titulo)}" placeholder="${plat ? 'Ex.: Gerencie sua loja em um só lugar' : ''}" oninput="getAdDraft().titulo=this.value; refreshAdPreview()" /></div>
+                ${plat
+                  ? `<div><label class="label">Texto curto (opcional)</label><input id="adTexto" type="text" class="input" maxlength="140" value="${escapeHtml(d.texto)}" placeholder="Ex.: Teste grátis, sem cartão" oninput="getAdDraft().texto=this.value; refreshAdPreview()" /></div>
+                     <div><label class="label">Texto do botão</label><input id="adBotao" type="text" class="input" maxlength="30" value="${escapeHtml(d.botao)}" placeholder="Conhecer →" oninput="getAdDraft().botao=this.value; refreshAdPreview()" /></div>
+                     <div><label class="label">Mostrar o “X” para fechar após (segundos)</label><input id="adFechar" type="number" min="0" max="60" class="input" required value="${escapeHtml(d.fechar)}" oninput="getAdDraft().fechar=this.value; refreshAdPreview()" />
+                       <span style="font-size:11px;color:var(--slate-500);">0 = o X aparece na hora. O anúncio fica até o visitante fechar.</span></div>`
+                  : `<div><label class="label">Duração (5–10s)</label><input id="adDuracao" type="number" min="5" max="10" class="input" required value="${escapeHtml(d.duracao)}" oninput="getAdDraft().duracao=this.value; refreshAdPreview()" /></div>`}
+              </div>
+              <div class="grid-1 grid-2-sm" style="gap:10px;">
+                <div><label class="label">Ao clicar, levar para</label><select id="adDest" class="select" onchange="getAdDraft().destTipo=this.value; renderApp()">${destinos.map(([v, l]) => `<option value="${v}" ${d.destTipo === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+                ${d.destTipo === 'loja' ? `<div><label class="label">Loja de destino</label><select id="adDestLoja" class="select" onchange="getAdDraft().destLoja=this.value">${lojasOpt(d.destLoja)}</select></div>` : ''}
+                ${d.destTipo === 'link' ? `<div><label class="label">Endereço do link</label><input id="adLink" type="url" class="input" required placeholder="https://..." value="${escapeHtml(d.link)}" oninput="getAdDraft().link=this.value" /></div>` : ''}
+              </div>
+              <div class="grid-1 grid-2-sm grid-3-lg" style="gap:10px;">
+                <div><label class="label">Início</label><input id="adInicio" type="date" class="input" required value="${escapeHtml(d.inicio)}" oninput="getAdDraft().inicio=this.value" /></div>
+                <div><label class="label">Fim</label><input id="adFim" type="date" class="input" required value="${escapeHtml(d.fim)}" oninput="getAdDraft().fim=this.value" /></div>
+                <div><label class="label">Pagamento</label><select id="adPagamento" class="select" onchange="getAdDraft().pagamento=this.value">${['Pendente', 'Pago', 'Liberado pelo Master'].map((st) => `<option value="${escapeHtml(st)}" ${d.pagamento === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}</select></div>
+              </div>
+              <div>
+                <label class="label">Limite de exibições por visitante, por dia</label>
+                <div class="grid-1 grid-2-sm" style="gap:10px;">
+                  <div><label class="label" style="font-weight:600;">No portal (página inicial)</label><input id="adMaxPortal" type="number" min="0" max="100" class="input" required value="${escapeHtml(d.maxPortal == null ? 3 : d.maxPortal)}" oninput="getAdDraft().maxPortal=this.value" /></div>
+                  <div><label class="label" style="font-weight:600;">Nas lojas</label><input id="adMaxLojas" type="number" min="0" max="100" class="input" required value="${escapeHtml(d.maxLojas == null ? 3 : d.maxLojas)}" oninput="getAdDraft().maxLojas=this.value" /></div>
+                </div>
+                <p style="margin:6px 0 0;font-size:12px;color:var(--slate-500);">Aparece para todos os visitantes (com ou sem cadastro). Use 0 para não exibir no local. ${plat ? 'Anúncios do WG Gestão têm prioridade sobre os das lojas.' : ''}</p>
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input id="adAtivo" type="checkbox" ${d.ativo ? 'checked' : ''} onchange="getAdDraft().ativo=this.checked" /> Anúncio ativo</label>
+              ${renderImageUploadField('ad-form', 'Banner do anúncio', 'anuncios')}
+              ${d.error ? `<div id="adUploadError" style="font-size:12px;color:var(--red-600);background:var(--red-100);border-radius:10px;padding:8px 10px;">Falha no upload: ${escapeHtml(d.error)}. Nada foi salvo — corrija e tente novamente.</div>` : ''}
+              ${renderAdPreview()}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="adSalvar" class="btn btn-primary" style="align-self:flex-start;" ${d.saving ? 'disabled' : ''} onclick="salvarAnuncioPatrocinado()">${d.saving ? 'Enviando imagem...' : 'Salvar anúncio'}</button>
+                ${editAd ? '<button type="button" class="btn btn-outline" onclick="cancelarEdicaoAnuncio()">Cancelar edição</button>' : ''}
+              </div>
+            </form>
+          </div>
+
+          <div class="grid-1 grid-2-sm">
+            ${(state.anunciosPatrocinados || []).length === 0 ? '<div class="card" style="padding:20px;color:var(--slate-500);font-size:13px;">Nenhum anúncio criado ainda.</div>' : ''}
+            ${(state.anunciosPatrocinados || []).map((ad) => `
+              <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+                ${ad.imagemUrl ? `<img src="${escapeHtml(ad.imagemUrl)}" alt="" style="width:100%;max-height:110px;object-fit:cover;border-radius:10px;" />` : ''}
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="badge ${adEhPlataforma(ad) ? 'badge-blue' : 'badge-slate'}">${adEhPlataforma(ad) ? 'Anúncio do WG Gestão' : 'Anúncio de loja'}</span><strong>${escapeHtml(ad.titulo)}</strong></div>
+                <div style="font-size:12px;color:var(--slate-500);">${adEhPlataforma(ad) ? `X após ${adFecharApos(ad)}s` : 'Anunciante: ' + escapeHtml(nomeEmp(ad.anuncianteCompanyId)) + ' • ' + escapeHtml(String(ad.duracaoSegundos || 7)) + 's'} • Portal: ${ad.maxPortal == null ? 3 : ad.maxPortal}/dia • Lojas: ${ad.maxLojas == null ? 3 : ad.maxLojas}/dia • ${escapeHtml(fmtDataBR(ad.dataInicio))} a ${escapeHtml(fmtDataBR(ad.dataFim))}</div>
+                <div style="font-size:12px;color:var(--slate-500);">Destino: ${escapeHtml(ad.linkDestino || (adEhPlataforma(ad) ? '—' : 'loja anunciante'))} • ${ad.ativo ? 'Ativo' : 'Inativo'} • ${escapeHtml(ad.pagamentoStatus)}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" onclick="iniciarEdicaoAnuncio('${escapeHtml(ad.id)}')">Editar</button><button type="button" class="btn btn-outline btn-sm" onclick="masterToggleAnuncio('${escapeHtml(ad.id)}')">${ad.ativo ? 'Desativar' : 'Ativar'}</button></div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ---------- 3) Agenda automática ----------
+    function minDe(h) { const p = String(h || '').split(':'); return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0); }
+    function hmDe(min) { return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+    function agendaTemHorarios(emp) {
+      if (emp.agendaModo === 'auto') return (state.horasPublicas || []).some((h) => h.companyId === emp.id && h.ativo !== false);
+      return (state.horariosPublicos || []).some((h) => h.companyId === emp.id);
+    }
+    // candidatos: grade do serviço a partir da abertura + fim de cada agendamento (encaixe) + volta da pausa
+    function agendaSlotsAuto(emp, durMin, dateStr, expedientes, ocupados) {
+      const d = dowOf(dateStr);
+      const h = (expedientes || []).find((x) => x.companyId === emp.id && x.dia === d && x.ativo !== false);
+      if (!h) return [];
+      const agora = brParts(Date.now());
+      if (dateStr < agora.data) return [];
+      const nowMin = dateStr === agora.data ? minDe(agora.hora) : -1;
+      const folga = Math.max(0, Number(emp.agendaFolga) || 0);
+      const dur = Math.max(5, Number(durMin) || 30);
+      const abre = minDe(h.abre), fecha = minDe(h.fecha);
+      const pi = h.pausaIni ? minDe(h.pausaIni) : null, pf = h.pausaFim ? minDe(h.pausaFim) : null;
+      const diaIni = Date.parse(dateStr + 'T00:00:00-03:00');
+      const cand = new Set();
+      for (let t = abre; t + dur <= fecha; t += dur + folga) cand.add(t);
+      if (pf != null) for (let t = pf; t + dur <= fecha; t += dur + folga) cand.add(t);
+      (ocupados || []).forEach((o) => { const m = Math.ceil((o.fim - diaIni) / 60000) + folga; if (m >= abre && m + dur <= fecha) cand.add(m); });
+      return Array.from(cand).sort((a, b) => a - b).filter((t) => {
+        if (t <= nowMin) return false;
+        const fim = t + dur;
+        if (pi != null && t < pf && fim > pi) return false;
+        const a = diaIni + t * 60000, b = diaIni + fim * 60000;
+        return !(ocupados || []).some((o) => a < o.fim + folga * 60000 && b + folga * 60000 > o.ini);
+      }).map(hmDe);
+    }
+    function agendaOcupadosPublicos(companyId) {
+      return (state.horariosOcupados || []).filter((b) => b.companyId === companyId).map((b) => ({ ini: b.ts, fim: b.fimTs || b.ts + 30 * 60000 }));
+    }
+    function agendaOcupadosPainel(companyId) {
+      return (state.agendamentos || []).filter((a) => a.companyId === companyId && a.status !== 'Cancelado' && a.dataHora).map((a) => {
+        const s = (state.servicos || []).find((x) => x.id === a.servicoId) || (state.servicos || []).find((x) => x.companyId === companyId && x.nome === a.servicoNome);
+        const ini = Date.parse(String(a.dataHora).slice(0, 16) + ':00-03:00');
+        return { ini, fim: ini + ((s && s.duracaoMin) || 30) * 60000 };
+      }).filter((o) => isFinite(o.ini));
+    }
+    function agendaDurDoServico(companyId, servId) {
+      const s = (state.servicos || []).find((x) => x.id === servId && x.companyId === companyId);
+      return (s && Number(s.duracaoMin)) || 30;
+    }
+    var _horariosLivresPublicosOld = horariosLivresPublicos;
+    var _horariosLivresPainelOld = horariosLivresPainel;
+    horariosLivresPublicos = function (companyId, dateStr, servId) {
+      const emp = state.empresas.find((e) => e.id === companyId);
+      if (emp && emp.agendaModo === 'auto') {
+        const sel = servId || (document.getElementById('agSrv') || {}).value;
+        return agendaSlotsAuto(emp, agendaDurDoServico(companyId, sel), dateStr, state.horasPublicas || [], agendaOcupadosPublicos(companyId));
+      }
+      return _horariosLivresPublicosOld(companyId, dateStr);
+    };
+    horariosLivresPainel = function (companyId, dateStr, servId) {
+      const emp = state.empresas.find((e) => e.id === companyId);
+      if (emp && emp.agendaModo === 'auto') {
+        const sel = servId || (document.getElementById('paSrv') || {}).value;
+        return agendaSlotsAuto(emp, agendaDurDoServico(companyId, sel), dateStr, state.horasLoja || [], agendaOcupadosPainel(companyId));
+      }
+      return _horariosLivresPainelOld(companyId, dateStr);
+    };
+    document.addEventListener('change', (ev) => {
+      const id = ev.target && ev.target.id;
+      if (id === 'agSrv') preencherSlotsVitrine();
+      if (id === 'paSrv') atualizarHorasPainel();
+    });
+
+    // expediente: rascunho por loja
+    function agendaParseHorarios(txt) {
+      const m = String(txt || '').match(/(\d{1,2})\s*(?:[:h]\s*(\d{2}))?\s*(?:h|horas)?\s*(?:às|as|a|até|-|–)\s*(\d{1,2})\s*(?:[:h]\s*(\d{2}))?/i);
+      if (!m) return null;
+      const a = Number(m[1]) * 60 + (Number(m[2]) || 0), f = Number(m[3]) * 60 + (Number(m[4]) || 0);
+      if (a >= f || f > 24 * 60 || Number(m[1]) > 23) return null;
+      return { abre: hmDe(a), fecha: hmDe(f) };
+    }
+    function agendaExpDraft(emp) {
+      ui.expDraft = ui.expDraft || {};
+      if (!ui.expDraft[emp.id]) {
+        const salvo = (state.horasLoja || []).filter((h) => h.companyId === emp.id);
+        const padrao = agendaParseHorarios(emp.horarios) || { abre: '09:00', fecha: '18:00' };
+        const dias = [];
+        for (let i = 0; i < 7; i++) {
+          const s = salvo.find((h) => h.dia === i);
+          dias.push(s ? { ativo: s.ativo !== false, abre: s.abre, fecha: s.fecha, pausaIni: s.pausaIni || '', pausaFim: s.pausaFim || '' }
+                      : { ativo: salvo.length ? false : (i >= 1 && i <= 6), abre: padrao.abre, fecha: padrao.fecha, pausaIni: '', pausaFim: '' });
+        }
+        ui.expDraft[emp.id] = { dias, folga: Number(emp.agendaFolga) || 0 };
+      }
+      return ui.expDraft[emp.id];
+    }
+    function agendaExpSet(i, campo, v) { const emp = getActiveCompany(); if (!emp) return; const d = agendaExpDraft(emp); d.dias[i][campo] = campo === 'ativo' ? Boolean(v) : v; if (campo === 'ativo') renderApp(); else agendaPreviaAtualizar(); }
+    function agendaExpFolga(v) { const emp = getActiveCompany(); if (!emp) return; agendaExpDraft(emp).folga = Number(v) || 0; agendaPreviaAtualizar(); }
+    function agendaExpCopiar(i) { const emp = getActiveCompany(); if (!emp) return; const d = agendaExpDraft(emp); const o = d.dias[i]; d.dias.forEach((x, k) => { if (k !== i && x.ativo) { x.abre = o.abre; x.fecha = o.fecha; x.pausaIni = o.pausaIni; x.pausaFim = o.pausaFim; } }); renderApp(); }
+    function agendaPreviaHtml(emp) {
+      const d = agendaExpDraft(emp);
+      const servs = (state.servicos || []).filter((s) => s.companyId === emp.id && s.ativo !== false);
+      if (!servs.length) return '<span style="font-size:12px;color:var(--slate-500);">Cadastre um serviço (Produtos → Serviços) para ver a prévia dos horários.</span>';
+      const exp = d.dias.map((x, i) => ({ companyId: emp.id, dia: i, ativo: x.ativo, abre: x.abre, fecha: x.fecha, pausaIni: x.pausaIni, pausaFim: x.pausaFim }));
+      const empSim = Object.assign({}, emp, { agendaFolga: d.folga });
+      let dia = todayISO(); let n = 0;
+      while (n < 8 && !exp.some((x) => x.dia === dowOf(dia) && x.ativo)) { dia = addDaysISO(dia, 1); n++; }
+      return servs.slice(0, 3).map((s) => {
+        let dd = dia; let sl = agendaSlotsAuto(empSim, s.duracaoMin, dd, exp, []);
+        for (let k = 0; k < 8 && !sl.length; k++) { dd = addDaysISO(dd, 1); sl = agendaSlotsAuto(empSim, s.duracaoMin, dd, exp, []); }
+        return `<div style="margin-top:6px;font-size:12px;"><strong>${escapeHtml(s.nome)}</strong> (${escapeHtml(String(s.duracaoMin || 30))} min) em ${escapeHtml(fmtDataBR(dd))}: ${sl.length ? sl.slice(0, 14).map((h) => `<span class="badge badge-slate" style="margin:2px;">${h}</span>`).join('') + (sl.length > 14 ? ` … +${sl.length - 14}` : '') : '<em style="color:var(--slate-500);">sem horários</em>'}</div>`;
+      }).join('');
+    }
+    function agendaPreviaAtualizar() { const emp = getActiveCompany(); const el = document.getElementById('agPrevia'); if (emp && el) el.innerHTML = agendaPreviaHtml(emp); }
+    function renderAgendaExpediente(emp) {
+      const modo = emp.agendaModo === 'auto' ? 'auto' : 'manual';
+      const radio = (v, titulo, desc) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid ${modo === v ? 'var(--blue-600)' : 'var(--slate-200)'};background:${modo === v ? 'var(--blue-50)' : '#fff'};border-radius:12px;cursor:pointer;flex:1;min-width:230px;">
+        <input type="radio" name="agModo" ${modo === v ? 'checked' : ''} onchange="agendaSetModo('${v}')" style="margin-top:3px;" /><span><strong style="font-size:13px;">${titulo}</strong><br><span style="font-size:12px;color:var(--slate-600);">${desc}</span></span></label>`;
+      let corpo = '';
+      if (modo === 'auto') {
+        const d = agendaExpDraft(emp);
+        corpo = `<div class="table-wrap" style="margin-top:12px;"><table class="data-table"><thead><tr><th>Dia</th><th>Aberto</th><th>Abre</th><th>Fecha</th><th>Pausa (almoço)</th><th></th></tr></thead><tbody>
+          ${DIAS_SEMANA.map((n, i) => { const x = d.dias[i]; const off = x.ativo ? '' : 'disabled';
+            return `<tr><td><strong>${n}</strong></td>
+              <td><input type="checkbox" ${x.ativo ? 'checked' : ''} onchange="agendaExpSet(${i},'ativo',this.checked)" /></td>
+              <td><input type="time" class="input" style="padding:5px 8px;" value="${escapeHtml(x.abre)}" ${off} onchange="agendaExpSet(${i},'abre',this.value)" /></td>
+              <td><input type="time" class="input" style="padding:5px 8px;" value="${escapeHtml(x.fecha)}" ${off} onchange="agendaExpSet(${i},'fecha',this.value)" /></td>
+              <td style="white-space:nowrap;"><input type="time" class="input" style="padding:5px 8px;width:112px;display:inline-block;" value="${escapeHtml(x.pausaIni)}" ${off} onchange="agendaExpSet(${i},'pausaIni',this.value)" /> – <input type="time" class="input" style="padding:5px 8px;width:112px;display:inline-block;" value="${escapeHtml(x.pausaFim)}" ${off} onchange="agendaExpSet(${i},'pausaFim',this.value)" /></td>
+              <td>${x.ativo ? `<button type="button" class="btn btn-outline btn-sm" title="Copiar este horário para os outros dias abertos" onclick="agendaExpCopiar(${i})">Copiar p/ todos</button>` : ''}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">
+          <div><label class="label">Folga entre atendimentos</label><select class="select" onchange="agendaExpFolga(this.value)">${[0, 5, 10, 15, 20, 30].map((m) => `<option value="${m}" ${d.folga === m ? 'selected' : ''}>${m === 0 ? 'Sem folga' : m + ' min'}</option>`).join('')}</select></div>
+          <button type="button" class="btn btn-primary" onclick="agendaSalvarExpediente()">Salvar expediente</button>
+        </div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--slate-50);border:1px solid var(--slate-200);">
+          <strong style="font-size:13px;">Prévia dos horários que o site vai oferecer</strong>
+          <div id="agPrevia">${agendaPreviaHtml(emp)}</div>
+        </div>`;
+      }
+      return `<div class="card" style="padding:18px;">
+        <strong style="display:block;font-size:15px;margin-bottom:4px;">⏰ Como montar os horários da agenda</strong>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--slate-500);">Escolha o modo. No automático você só informa o horário de funcionamento e o site calcula os horários de cada serviço pela duração dele.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          ${radio('auto', 'Automático pelo expediente (recomendado)', 'Ex.: aberto das 11:00 às 22:00. Um serviço de 40 min gera 11:00, 11:40, 12:20… e o site reorganiza os horários quando alguém agenda.')}
+          ${radio('manual', 'Manual, horário por horário', 'Você cadastra cada horário fixo, como era antes.')}
+        </div>${corpo}</div>`;
+    }
+    async function agendaSetModo(m) {
+      const emp = getActiveCompany(); if (!emp) return;
+      if (!isCompanyAdminUser()) { showToast('Somente o administrador da loja pode alterar isto.', 'error'); renderApp(); return; }
+      const r = await getSupabaseClient().from('companies').update({ agenda_modo: m }).eq('id', emp.id).select('id');
+      if (r.error || !(r.data || []).length) { showToast(r.error && /agenda_modo/i.test(r.error.message) ? 'Rode o SQL 18 (wg_18_anuncios_site_agenda_auto.sql) no Supabase para usar a agenda automática.' : (r.error ? opErrMsg(r.error) : 'Não foi possível alterar (permissão ou assinatura).'), 'error'); renderApp(); return; }
+      if (ui.expDraft) delete ui.expDraft[emp.id];
+      await opDone(m === 'auto' ? 'Modo automático ligado. Informe o expediente e salve.' : 'Modo manual ligado.');
+    }
+    async function agendaSalvarExpediente() {
+      const emp = getActiveCompany(); if (!emp) return;
+      if (!canAccessTab('agenda')) { showToast('Esta função não está disponível para o seu acesso ou plano.', 'error'); return; }
+      const d = agendaExpDraft(emp);
+      for (let i = 0; i < 7; i++) {
+        const x = d.dias[i]; if (!x.ativo) continue;
+        if (!x.abre || !x.fecha || minDe(x.fecha) <= minDe(x.abre)) { showToast(`${DIAS_SEMANA[i]}: o horário de fechar precisa ser depois do de abrir.`, 'error'); return; }
+        if ((x.pausaIni && !x.pausaFim) || (!x.pausaIni && x.pausaFim)) { showToast(`${DIAS_SEMANA[i]}: preencha o início e o fim da pausa (ou deixe os dois vazios).`, 'error'); return; }
+        if (x.pausaIni && (minDe(x.pausaFim) <= minDe(x.pausaIni) || minDe(x.pausaIni) < minDe(x.abre) || minDe(x.pausaFim) > minDe(x.fecha))) { showToast(`${DIAS_SEMANA[i]}: a pausa precisa estar dentro do expediente.`, 'error'); return; }
+      }
+      const rows = d.dias.map((x, i) => ({ company_id: emp.id, dia_semana: i, ativo: x.ativo, abre: x.abre || '09:00', fecha: x.fecha || '18:00', pausa_ini: x.ativo && x.pausaIni ? x.pausaIni : null, pausa_fim: x.ativo && x.pausaFim ? x.pausaFim : null }));
+      const sb = getSupabaseClient();
+      const r = await sb.from('store_hours').upsert(rows, { onConflict: 'company_id,dia_semana' });
+      if (r.error) { showToast(/store_hours/i.test(r.error.message) ? 'Rode o SQL 18 (wg_18_anuncios_site_agenda_auto.sql) no Supabase para usar a agenda automática.' : opErrMsg(r.error), 'error'); return; }
+      const u = await sb.from('companies').update({ agenda_folga_min: d.folga }).eq('id', emp.id);
+      if (u.error) { showToast(opErrMsg(u.error), 'error'); return; }
+      delete ui.expDraft[emp.id];
+      await opDone('Expediente salvo! O site já oferece os horários calculados.');
+    }
+
   </script>
 </body>
 </html>
