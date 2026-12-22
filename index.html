@@ -620,7 +620,7 @@
   <script>
     const STORAGE_KEY = 'wg_gestao_state_conectado_v1';
     const LEGACY_STORAGE_KEYS = [];
-    const STATUS_PEDIDO = ['Novo', 'Preparando', 'Pronto', 'Entregue', 'Pago', 'Cancelado'];
+    const STATUS_PEDIDO = ['Novo', 'Preparando', 'Pronto', 'Pago', 'Entregue', 'Cancelado'];
 
     const DEFAULT_SUPABASE_URL = 'https://qirwgouwvtegiuwedbso.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_r1eGTIUlqU_vgbO76cmZeg_utI4o4U5';
@@ -652,6 +652,7 @@
       { id: 'clientes', label: 'Clientes', short: 'Clientes', icon: '👥' },
       { id: 'agenda', label: 'Agenda', short: 'Agenda', icon: '📅' },
       { id: 'financeiro', label: 'Financeiro', short: 'Finanças', icon: '💳' },
+      { id: 'tarefas', label: 'Tarefas da Equipe', short: 'Tarefas', icon: '✅' },
       { id: 'meu_site', label: 'Meu Site (Link)', short: 'Meu Site', icon: '🔗' },
       { id: 'personalizar_site', label: 'Personalizar Site', short: 'Site', icon: '🎨' },
       { id: 'impulsionar', label: 'Impulsionar', short: 'Impulsionar', icon: '🚀' },
@@ -2322,6 +2323,7 @@ ON CONFLICT (email) DO NOTHING;`;
       { id: 'personalizar_site', label: 'Personalização do site', tab: 'personalizar_site', hint: 'Logo, banner, cores e textos da loja' },
       { id: 'feed', label: 'Feed de publicações', tab: null, hint: 'Publicações exibidas na vitrine' },
       { id: 'agenda', label: 'Agendamentos', tab: 'agenda', hint: 'Agenda e serviços (painel e vitrine)' },
+      { id: 'tarefas', label: 'Tarefas da equipe', tab: 'tarefas', hint: 'Administrador passa tarefas e a equipe marca o checklist do dia' },
     ];
     // Abas sempre disponíveis ao administrador da empresa, em qualquer modalidade
     const PLAN_ALWAYS_TABS = ['meu_site', 'meu_plano', 'configuracoes', 'impulsionar'];
@@ -2336,7 +2338,7 @@ ON CONFLICT (email) DO NOTHING;`;
       if (plan && plan.funcionalidades && typeof plan.funcionalidades === 'object') {
         PLAN_FEATURES.forEach((f) => { if (plan.funcionalidades[f.id] === false) features[f.id] = false; });
       }
-      return { modalidade, features };
+      return { modalidade, features, whatsapp: Boolean(plan && plan.funcionalidades && plan.funcionalidades.whatsapp === true) };
     }
 
     function getCompanyPlanConfig(companyId) {
@@ -2429,9 +2431,9 @@ ON CONFLICT (email) DO NOTHING;`;
         base = ALL_ABAS;
       } else if (state.session.role === 'funcionario' && state.session.funcionarioId) {
         const perms = state.permissoes[state.session.funcionarioId] || {};
-        base = ALL_ABAS.filter((a) => a.id !== 'impulsionar' && Boolean(perms[a.id]));
+        base = ALL_ABAS.filter((a) => a.id !== 'impulsionar' && (Boolean(perms[a.id]) || a.id === 'tarefas'));
       } else {
-        base = ALL_ABAS.filter((a) => ['dashboard', 'vendas', 'pedidos', 'estoque', 'agenda'].includes(a.id));
+        base = ALL_ABAS.filter((a) => ['dashboard', 'vendas', 'pedidos', 'estoque', 'agenda', 'tarefas'].includes(a.id));
       }
       return base.filter((a) => soRest(a) && planTabAllowed(a.id, cfg));
     }
@@ -2955,6 +2957,7 @@ ON CONFLICT (email) DO NOTHING;`;
           id: o.id, numero: o.numero, companyId: o.company_id, clienteNome: o.cliente_nome || '', clienteTelefone: o.cliente_telefone || '', modalidade: o.modalidade, enderecoEntrega: o.endereco_entrega || '',
           formaPagamento: o.forma_pagamento || 'Pix', itens: itemsBy[o.id] || [], valorTotal: Number(o.total) || 0, status: o.status, data: dtLocal(o.created_at), mesa: o.mesa || '', origem: o.source,
           observacoes: o.observacoes || '', atendenteUserId: o.atendente_id || null, historico: [], _db: true,
+          dataEntrega: o.data_entrega ? String(o.data_entrega).slice(0, 10) : '', _ts: Date.parse(o.created_at) || 0, _tsEnt: o.entregue_em ? (Date.parse(o.entregue_em) || 0) : 0,
         })));
         state.vendas = dropOwn(state.vendas).concat((sa.data || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((s) => ({
           id: s.id, companyId: s.company_id, descricao: s.descricao || '', quantidadeItens: Number(s.quantidade_itens) || 1, formaPagamento: s.forma_pagamento || 'Pix', valor: Number(s.valor) || 0, data: dtLocal(s.created_at), pedidoId: s.order_id || null, _db: true,
@@ -2999,6 +3002,7 @@ ON CONFLICT (email) DO NOTHING;`;
       await loadTeamData();
       await loadMasterData();
       await loadFase9Data();
+      await loadTarefasData();
     }
 
     function dbErrMsg(err) {
@@ -3085,7 +3089,7 @@ ON CONFLICT (email) DO NOTHING;`;
           state.assinaturas[c.id] = {
             planId: 'pub', status: 'active', ciclo: 'mensal', publica: true,
             planoPublico: { id: 'pub-' + c.id, nome: 'Público', modalidade: 'site_painel', limiteProdutos: 1e9, limiteUsuarios: 1e9, limitePedidosMes: 1e9,
-              funcionalidades: { produtos: Boolean(r.produtos), pedidos: Boolean(r.pedidos), agenda: Boolean(r.agenda), feed: Boolean(r.feed) } },
+              funcionalidades: { produtos: Boolean(r.produtos), pedidos: Boolean(r.pedidos), agenda: Boolean(r.agenda), feed: Boolean(r.feed), whatsapp: Boolean(r.whatsapp) } },
           };
         });
         state.empresas = keep;
@@ -3161,6 +3165,7 @@ ON CONFLICT (email) DO NOTHING;`;
       if (!emp) return;
       const comp = getCartComputed(emp);
       if (comp.items.length === 0) return;
+      if (lojaSoWhatsapp(emp)) { enviarPedidoWhatsapp(emp, comp); return; }
       if (!companyPlanAllows(emp.id, 'produtos') || !companyPlanAllows(emp.id, 'pedidos')) {
         showToast('Esta loja não está recebendo pedidos online no momento.', 'error');
         return;
@@ -3824,7 +3829,7 @@ ON CONFLICT (email) DO NOTHING;`;
           <div class="grid-1 grid-3-lg">
             ${state.planos.filter((p) => p.ativo !== false).map((pl) => {
               const preco = ciclo === 'anual' ? pl.precoAnual : pl.precoMensal;
-              const semAnual = ciclo === 'anual' && !planoTemAnualF12(pl);
+              const semAnual = ciclo === 'anual' && !planoTemAnualF12(pl) && !planoEhGratis(pl);
               return `
                 <div class="card" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
                   <div>
@@ -3849,7 +3854,7 @@ ON CONFLICT (email) DO NOTHING;`;
                     </ul>
                   </div>
                   <button type="button" class="btn btn-primary" style="width:100%;" ${semAnual ? 'disabled' : ''} onclick="assinarOuSelecionarPlano('${escapeHtml(pl.id)}')">
-                    ${semAnual ? 'Escolha o plano mensal' : emp ? 'Solicitar este plano' : 'Começar com este plano'}
+                    ${semAnual ? 'Escolha o plano mensal' : planoEhGratis(pl) ? (emp ? 'Usar plano gratuito' : 'Começar grátis') : emp ? 'Solicitar este plano' : 'Começar com este plano'}
                   </button>
                 </div>
               `;
@@ -4267,7 +4272,7 @@ ON CONFLICT (email) DO NOTHING;`;
 
       let subpage = state.vitrineSubpage || 'inicio';
       const permProd = companyPlanAllows(emp.id, 'produtos');
-      const permPed = permProd && companyPlanAllows(emp.id, 'pedidos');
+      const permPed = permProd && (companyPlanAllows(emp.id, 'pedidos') || lojaSoWhatsapp(emp));
       const permAgenda = companyPlanAllows(emp.id, 'agenda');
       const permFeed = companyPlanAllows(emp.id, 'feed');
       const prods = permProd ? state.produtos.filter((p) => p.companyId === emp.id && p.status === 'ativo') : [];
@@ -4643,7 +4648,7 @@ ON CONFLICT (email) DO NOTHING;`;
               cartComp.items.length > 0
                 ? `<div style="padding:14px 18px;border-top:1px solid var(--slate-200);background:var(--white);display:flex;flex-direction:column;gap:8px;">
                     <button type="button" class="btn" style="width:100%;background:${escapeHtml(corB)};color:#fff;" onclick="finalizeCartOrder(state.empresas.find(e=>e.id==='${escapeHtml(emp.id)}'))">
-                      ${isRest ? 'Confirmar pedido no restaurante' : 'Finalizar pedido'} • ${formatBRL(cartComp.total)}
+                      ${lojaSoWhatsapp(emp) ? '💬 Enviar pedido pelo WhatsApp' : isRest ? 'Confirmar pedido no restaurante' : 'Finalizar pedido'} • ${formatBRL(cartComp.total)}
                     </button>
                     <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="ui.cartOpen=false; renderApp();">Continuar comprando</button>
                   </div>`
@@ -5232,6 +5237,7 @@ ON CONFLICT (email) DO NOTHING;`;
         </div>
 
         ${renderNotifPanel()}
+        ${renderFotoLembrete()}
         <nav class="mobile-bottom-nav">
           ${bottomTabs.map((t) => `
             <button type="button" class="mobile-bottom-item ${state.activeTab === t.id ? 'active' : ''}" onclick="state.activeTab='${escapeHtml(t.id)}'; renderApp();">
@@ -5256,6 +5262,7 @@ ON CONFLICT (email) DO NOTHING;`;
         case 'vendas': return renderTabVendas(emp);
         case 'produtos': return renderTabProdutos(emp);
         case 'pedidos': return renderTabPedidos(emp);
+        case 'tarefas': return renderTabTarefas(emp);
         case 'cozinha': return renderTabCozinha(emp);
         case 'estoque': return renderTabEstoque(emp);
         case 'clientes': return renderTabClientes(emp);
@@ -5418,8 +5425,297 @@ ON CONFLICT (email) DO NOTHING;`;
       `;
     }
 
+
+    // =========================================================================
+    // FASE 18 — Pedidos (data de entrega, ordem, foto para as redes), plano gratuito (pedido pelo WhatsApp) e Tarefas da equipe
+    // =========================================================================
+
+    // ---------- Pedidos ----------
+    function pedidoRankLista(p) { return p.status === 'Cancelado' ? 2 : p.status === 'Entregue' ? 1 : 0; }
+    // Em andamento (Novo, Preparando, Pronto, Pago) sempre ACIMA dos já entregues, qualquer que seja o número do pedido.
+    // Dentro do andamento: quem tem data de entrega mais próxima vem primeiro; os demais, do mais novo para o mais antigo.
+    function ordenarPedidosPainel(lista) {
+      const longe = '9999-12-31';
+      return lista.slice().sort((a, b) => {
+        const ra = pedidoRankLista(a), rb = pedidoRankLista(b);
+        if (ra !== rb) return ra - rb;
+        if (ra === 0) {
+          const da = a.dataEntrega || longe, db = b.dataEntrega || longe;
+          if (da !== db) return da < db ? -1 : 1;
+          return (b._ts || 0) - (a._ts || 0);
+        }
+        if (ra === 1) return (b._tsEnt || b._ts || 0) - (a._tsEnt || a._ts || 0);
+        return (b._ts || 0) - (a._ts || 0);
+      });
+    }
+    function pedidoEntregaHtml(ped) {
+      if (ped.status === 'Cancelado') return ped.dataEntrega ? `<div style="font-size:12px;color:var(--slate-500);margin-top:4px;">📅 Entrega era: ${escapeHtml(fmtDataBR(ped.dataEntrega))}</div>` : '';
+      const atrasado = ped.dataEntrega && ped.status !== 'Entregue' && ped.dataEntrega < todayISO();
+      const hojeE = ped.dataEntrega && ped.dataEntrega === todayISO();
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        <label style="font-size:12px;color:var(--slate-600);font-weight:600;">📅 Entrega:</label>
+        <input type="date" class="input" style="width:auto;padding:4px 8px;font-size:12px;" value="${escapeHtml(ped.dataEntrega || '')}" onchange="definirDataEntregaPedido('${escapeHtml(ped.id)}', this.value)" aria-label="Data de entrega" />
+        ${atrasado ? '<span class="badge badge-red">Atrasado</span>' : hojeE ? '<span class="badge badge-amber">É hoje</span>' : ''}
+      </div>`;
+    }
+    async function definirDataEntregaPedido(pedId, valor) {
+      const ped = state.pedidos.find((p) => p.id === pedId);
+      if (!ped) return;
+      if (!canAccessTab('pedidos')) { showToast('Sem permissão para alterar pedidos.', 'error'); return; }
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(String(valor || '')) ? valor : null;
+      await opRpc('set_order_delivery', { p_order: pedId, p_data: d }, d ? `Entrega do pedido ${ped.numero} marcada para ${fmtDataBR(d)}.` : `Data de entrega do pedido ${ped.numero} removida.`);
+    }
+    var fotoLembrete = null;
+    function pedidoLembrarFoto(ped, status) {
+      try { const k = 'wg_foto_' + ped.id; if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+      fotoLembrete = { numero: ped.numero, cliente: ped.clienteNome || '', status };
+      renderApp();
+    }
+    function fecharFotoLembrete() { fotoLembrete = null; renderApp(); }
+    function renderFotoLembrete() {
+      if (!fotoLembrete) return '';
+      const f = fotoLembrete;
+      return `<div class="cart-drawer-backdrop" style="align-items:center;justify-content:center;padding:16px;">
+        <div class="card" role="dialog" aria-modal="true" style="max-width:420px;width:100%;padding:24px;text-align:center;">
+          <div style="font-size:44px;line-height:1;">📸</div>
+          <strong style="display:block;font-size:18px;margin-top:8px;">Pedido ${escapeHtml(f.numero)} ${f.status === 'Pago' ? 'pago' : 'pronto'}!</strong>
+          <p style="margin:10px 0 0;font-size:14px;color:var(--slate-700);">Tire uma <strong>foto do produto</strong> para postar nas redes sociais e <strong>não esqueça de marcar o cliente</strong>${f.cliente ? ` (${escapeHtml(f.cliente)})` : ''}.</p>
+          <button type="button" class="btn btn-primary" style="margin-top:16px;width:100%;" onclick="fecharFotoLembrete()">Ok, não vou esquecer</button>
+        </div></div>`;
+    }
+
+    // ---------- Plano gratuito: site + pedido pelo WhatsApp ----------
+    function planFlagWhatsapp(companyId) {
+      const p = getCompanySubscriptionInfo(companyId).plan;
+      return Boolean(p && p.funcionalidades && p.funcionalidades.whatsapp === true);
+    }
+    function lojaSoWhatsapp(emp) {
+      return Boolean(emp) && companyPlanAllows(emp.id, 'produtos') && !companyPlanAllows(emp.id, 'pedidos') && planFlagWhatsapp(emp.id);
+    }
+    function lojaWhatsappUrl(emp) {
+      const site = (state.siteCustomizations[emp.id] && state.siteCustomizations[emp.id].published) || {};
+      return waUrlF9(site.whatsapp) || waUrlF9(emp.telefone);
+    }
+    function montarMensagemWhatsapp(emp, comp) {
+      const c = state.cart || {};
+      const L = [];
+      L.push(`Olá, ${emp.nome}! Quero fazer um pedido pelo site:`);
+      L.push('');
+      comp.items.forEach((it) => {
+        let l = `• ${it.quantidade}x ${it.nome}${it.variacao ? ' (' + it.variacao + ')' : ''} — ${formatBRL(it.lineSubtotal)}`;
+        L.push(l);
+        if (it.adicionais && it.adicionais.length) L.push(`   + ${it.adicionais.map((a) => a.nome).join(', ')}`);
+        if (it.observacao) L.push(`   Obs.: ${it.observacao}`);
+      });
+      L.push('');
+      L.push(`Subtotal: ${formatBRL(comp.subtotal)}`);
+      if (comp.taxaEntrega > 0) L.push(`Taxa de entrega: ${formatBRL(comp.taxaEntrega)}`);
+      if (comp.desconto > 0) L.push(`Desconto: -${formatBRL(comp.desconto)}`);
+      L.push(`*Total: ${formatBRL(comp.total)}*`);
+      L.push('');
+      L.push(`Nome: ${String(c.clienteNome || '').trim()}`);
+      L.push(`Telefone: ${String(c.clienteTelefone || '').trim()}`);
+      L.push(c.modalidade === 'entrega' ? `Entrega em: ${String(c.endereco || '').trim()}` : 'Retirada na loja');
+      L.push(`Pagamento: ${c.formaPagamento || 'Pix'}`);
+      return L.join('\n');
+    }
+    function enviarPedidoWhatsapp(emp, comp) {
+      const c = state.cart || {};
+      if (!String(c.clienteNome || '').trim()) { showToast('Informe seu nome para enviar o pedido.', 'error'); return; }
+      if (String(c.clienteTelefone || '').replace(/\D/g, '').length < 10) { showToast('Informe seu telefone/WhatsApp com DDD.', 'error'); return; }
+      if (c.modalidade === 'entrega' && !String(c.endereco || '').trim()) { showToast('Informe o endereço para entrega.', 'error'); return; }
+      const base = lojaWhatsappUrl(emp);
+      if (!base) { showToast('Esta loja ainda não informou o WhatsApp. Fale com a loja por outro meio.', 'error'); return; }
+      const url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'text=' + encodeURIComponent(montarMensagemWhatsapp(emp, comp));
+      state.cart.items = []; state.cart.companyId = null; ui.cartOpen = false; saveState();
+      showToast('Abrindo o WhatsApp da loja para enviar o pedido…');
+      renderApp();
+      let w = null;
+      try { w = window.open(url, '_blank', 'noopener'); } catch (e) {}
+      if (!w) { try { window.location.href = url; } catch (e) {} }
+    }
+    function whatsAvisoHtml(emp) {
+      if (!emp || !planFlagWhatsapp(emp.id) || companyPlanAllows(emp.id, 'pedidos')) return '';
+      const url = lojaWhatsappUrl(emp);
+      return url
+        ? `<div style="background:var(--green-100);border:1px solid #86efac;color:#166534;border-radius:12px;padding:10px 14px;font-size:13px;">💬 <strong>Seu plano envia os pedidos para o seu WhatsApp.</strong> Quando o cliente finalizar a compra no site, abre uma conversa com o pedido pronto para ${escapeHtml(url.replace('https://wa.me/', '+'))}. Para trocar o número, edite o telefone em Configurações ou o WhatsApp em Personalizar Site.</div>`
+        : `<div style="background:var(--red-100);border:1px solid #fca5a5;color:#991b1b;border-radius:12px;padding:10px 14px;font-size:13px;">⚠️ <strong>Falta o seu WhatsApp.</strong> Seu plano envia os pedidos para o WhatsApp da loja, mas nenhum número foi informado. Preencha o <strong>Telefone / WhatsApp</strong> em <a href="#" onclick="state.activeTab='configuracoes'; renderApp(); return false;" style="color:inherit;font-weight:800;">Configurações</a>.</div>`;
+    }
+    // Atalho para o Master: preenche o formulário de plano com o modelo "gratuito"
+    function planoGratuitoPreset() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const nm = document.getElementById('mpNome');
+      if (nm && !String(nm.value || '').trim()) nm.value = 'Plano Gratuito';
+      set('mpDesc', 'Seu site no ar e os pedidos chegam direto no WhatsApp da loja. Sem mensalidade.');
+      set('mpPrecoM', '0'); set('mpPrecoA', '0'); set('mpDiasTeste', '0');
+      set('mpLimProd', '20'); set('mpLimUsr', '1'); set('mpLimPed', '0');
+      set('mpRecursos', 'Site da loja, Pedidos pelo WhatsApp, Sem mensalidade');
+      set('mpModalidade', 'somente_site');
+      const liberar = ['produtos', 'personalizar_site', 'feed'];
+      PLAN_FEATURES.forEach((f) => { const el = document.getElementById('mpF-' + f.id); if (el) el.checked = liberar.includes(f.id); });
+      const w = document.getElementById('mpWhats'); if (w) w.checked = true;
+      showToast('Modelo gratuito preenchido. Ajuste os limites e os recursos se quiser e clique em Cadastrar Plano.');
+    }
+    function planoEhGratis(pl) { return pl && (Number(pl.precoMensal) || 0) === 0 && (Number(pl.precoAnual) || 0) === 0; }
+
+    // ---------- Tarefas da equipe ----------
+    var TAREFAS = { tasks: [], checks: [], erro: '' };
+    async function loadTarefasData() {
+      const sb = getSupabaseClient();
+      if (!sb || !state.session || !state.session.userId || isPlatformOwner()) return;
+      const ids = (state._ctxEmpresas || []).map((e) => e.id);
+      const emp = getActiveCompany();
+      if (emp && !ids.includes(emp.id)) ids.push(emp.id);
+      if (!ids.length) return;
+      try {
+        const desde = addDaysISO(todayISO(), -30);
+        const [t, c] = await Promise.all([
+          sb.from('tasks').select('*').in('company_id', ids).order('created_at', { ascending: false }).limit(500),
+          sb.from('task_checks').select('*').in('company_id', ids).gte('dia', desde).limit(5000),
+        ]);
+        if (t.error) { TAREFAS.erro = /does not exist|relation|schema cache|tasks/i.test(String(t.error.message || '')) ? 'sql' : 'erro'; return; }
+        TAREFAS.erro = '';
+        TAREFAS.tasks = (t.data || []).map((x) => ({ id: x.id, companyId: x.company_id, titulo: x.titulo, descricao: x.descricao || '', assignedTo: x.assigned_to || null, dia: String(x.dia || '').slice(0, 10), diaria: Boolean(x.diaria), ativo: x.ativo !== false, criadaEm: x.created_at }));
+        TAREFAS.checks = (c.data || []).map((x) => ({ taskId: x.task_id, companyId: x.company_id, userId: x.user_id, dia: String(x.dia || '').slice(0, 10), doneAt: x.done_at }));
+      } catch (e) { TAREFAS.erro = 'erro'; }
+    }
+    function tarefaAplicaNoDia(t, dia) { return t.ativo && ((!t.diaria && t.dia === dia) || (t.diaria && t.dia <= dia)); }
+    function tarefaNomeUsuario(emp, uid) {
+      if (state.session && uid === state.session.userId) return 'Eu';
+      const f = (state.funcionarios || []).find((x) => x.companyId === emp.id && x.userId === uid);
+      return f ? (f.nome || f.email || 'Funcionário') : 'Funcionário';
+    }
+    function tarefaPessoas(emp, t) {
+      if (t.assignedTo) return [{ userId: t.assignedTo, nome: tarefaNomeUsuario(emp, t.assignedTo) }];
+      return (state.funcionarios || []).filter((f) => f.companyId === emp.id && f.ativo !== false && f.userId).map((f) => ({ userId: f.userId, nome: f.nome || f.email || 'Funcionário' }));
+    }
+    function tarefaCheck(taskId, uid, dia) { return TAREFAS.checks.find((c) => c.taskId === taskId && c.userId === uid && c.dia === dia); }
+    function tarefaDiaLabel(dia) {
+      const h = todayISO();
+      return dia === h ? 'hoje' : dia === addDaysISO(h, -1) ? 'ontem' : dia === addDaysISO(h, 1) ? 'amanhã' : fmtDataBR(dia);
+    }
+    async function tarefaSalvar() {
+      const emp = getActiveCompany(); const sb = getSupabaseClient();
+      if (!emp || !sb || !isCompanyAdminUser()) return;
+      const g = (id) => document.getElementById(id);
+      const titulo = String(g('tfTitulo')?.value || '').trim();
+      if (!titulo) { showToast('Escreva o que precisa ser feito.', 'error'); return; }
+      const para = g('tfPara')?.value || 'todos';
+      const tipo = g('tfTipo')?.value === 'diaria' ? 'diaria' : 'dia';
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(g('tfData')?.value || '') ? g('tfData').value : todayISO();
+      const row = { company_id: emp.id, titulo: titulo.slice(0, 160), descricao: String(g('tfDesc')?.value || '').trim().slice(0, 1000),
+        assigned_to: para === 'todos' ? null : (para === 'eu' ? state.session.userId : para), dia, diaria: tipo === 'diaria', created_by: state.session.userId };
+      const r = await sb.from('tasks').insert(row);
+      if (r.error) { showToast(/tasks|relation|schema cache/i.test(String(r.error.message || '')) ? 'Rode o SQL 20 (wg_20_pedidos_gratuito_tarefas.sql) no Supabase.' : opErrMsg(r.error), 'error'); return; }
+      ui.tarefaDia = dia;
+      await loadTarefasData();
+      showToast('Tarefa criada!');
+      renderApp();
+    }
+    async function tarefaExcluir(id) {
+      const sb = getSupabaseClient(); if (!sb || !isCompanyAdminUser()) return;
+      if (!window.confirm('Excluir esta tarefa e o histórico dela?')) return;
+      const r = await sb.from('tasks').delete().eq('id', id);
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      await loadTarefasData(); showToast('Tarefa excluída.'); renderApp();
+    }
+    async function tarefaAlternarAtivo(id) {
+      const sb = getSupabaseClient(); const t = TAREFAS.tasks.find((x) => x.id === id);
+      if (!sb || !t || !isCompanyAdminUser()) return;
+      const r = await sb.from('tasks').update({ ativo: !t.ativo }).eq('id', id);
+      if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
+      await loadTarefasData(); renderApp();
+    }
+    async function tarefaMarcar(taskId, marcado) {
+      const emp = getActiveCompany(); const sb = getSupabaseClient();
+      if (!emp || !sb || !state.session) return;
+      const uid = state.session.userId; const hoje = todayISO();
+      const r = marcado
+        ? await sb.from('task_checks').insert({ task_id: taskId, company_id: emp.id, user_id: uid, dia: hoje })
+        : await sb.from('task_checks').delete().eq('task_id', taskId).eq('user_id', uid).eq('dia', hoje);
+      if (r.error) showToast('Não foi possível salvar agora. Atualize a página e tente de novo.', 'error');
+      await loadTarefasData(); renderApp();
+    }
+    function tarefaMudarDia(v) { ui.tarefaDia = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : todayISO(); renderApp(); }
+    function renderTabTarefas(emp) {
+      const admin = isCompanyAdminUser();
+      const hoje = todayISO(); const dia = ui.tarefaDia || hoje; const uid = state.session.userId;
+      const podeMarcar = dia === hoje;
+      const minhas = TAREFAS.tasks.filter((t) => t.companyId === emp.id && tarefaAplicaNoDia(t, dia) && (t.assignedTo === uid || (t.assignedTo === null && !admin)));
+      const feitasN = minhas.filter((t) => tarefaCheck(t.id, uid, dia)).length;
+      const pct = minhas.length ? Math.round((feitasN / minhas.length) * 100) : 0;
+      const aviso = TAREFAS.erro === 'sql' ? '<div class="card" style="padding:14px;background:var(--amber-100);color:#92400e;font-size:13px;">Falta rodar o <strong>SQL 20</strong> (wg_20_pedidos_gratuito_tarefas.sql) no Supabase para as tarefas funcionarem.</div>' : '';
+      const barraDia = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label class="label" style="margin:0;">Dia:</label>
+        <input type="date" class="input" style="width:auto;" value="${escapeHtml(dia)}" onchange="tarefaMudarDia(this.value)" />
+        ${dia !== hoje ? `<button type="button" class="btn btn-outline btn-sm" onclick="tarefaMudarDia('')">Voltar para hoje</button>` : ''}
+        <span style="font-size:12px;color:var(--slate-500);">Mostrando ${escapeHtml(tarefaDiaLabel(dia))}${podeMarcar ? '' : ' (só dá para marcar tarefas no próprio dia)'}</span></div>`;
+      const meuBloco = (minhas.length || !admin) ? `
+        <div class="card" style="padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:15px;">✅ ${admin ? 'Minhas tarefas' : 'Tarefas de'} ${escapeHtml(tarefaDiaLabel(dia))}</strong>
+            <span class="badge ${minhas.length && feitasN === minhas.length ? 'badge-green' : 'badge-blue'}">${feitasN}/${minhas.length} concluídas</span>
+          </div>
+          <div style="height:8px;background:var(--slate-100);border-radius:999px;margin:10px 0 12px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--green-600);"></div></div>
+          ${minhas.length === 0 ? '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhuma tarefa para este dia. 🎉</p>' : `<div style="display:flex;flex-direction:column;gap:8px;">
+            ${minhas.map((t) => { const ck = tarefaCheck(t.id, uid, dia); return `
+              <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--slate-200);border-radius:12px;cursor:${podeMarcar ? 'pointer' : 'default'};background:${ck ? 'var(--green-100)' : '#fff'};">
+                <input type="checkbox" style="margin-top:3px;width:18px;height:18px;" ${ck ? 'checked' : ''} ${podeMarcar ? '' : 'disabled'} onchange="tarefaMarcar('${escapeHtml(t.id)}', this.checked)" />
+                <span style="flex:1;"><strong style="font-size:14px;${ck ? 'text-decoration:line-through;color:var(--slate-500);' : ''}">${escapeHtml(t.titulo)}</strong>${t.diaria ? ' <span class="badge badge-slate">Todo dia</span>' : ''}
+                  ${t.descricao ? `<span style="display:block;font-size:12px;color:var(--slate-600);margin-top:2px;">${escapeHtml(t.descricao)}</span>` : ''}
+                  ${ck ? `<span style="display:block;font-size:11px;color:#15803d;margin-top:2px;">Feita às ${escapeHtml(new Date(ck.doneAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))}</span>` : ''}</span>
+              </label>`; }).join('')}</div>`}
+        </div>` : '';
+      let adminBloco = '';
+      if (admin) {
+        const funcs = (state.funcionarios || []).filter((f) => f.companyId === emp.id && f.ativo !== false && f.userId);
+        const todas = TAREFAS.tasks.filter((t) => t.companyId === emp.id).slice().sort((a, b) => (tarefaAplicaNoDia(b, dia) ? 1 : 0) - (tarefaAplicaNoDia(a, dia) ? 1 : 0));
+        adminBloco = `
+        <div class="card" style="padding:18px;">
+          <strong style="display:block;font-size:15px;margin-bottom:10px;">➕ Nova tarefa</strong>
+          <form onsubmit="event.preventDefault(); tarefaSalvar();" class="grid-1 grid-2-sm" style="gap:10px;">
+            <input id="tfTitulo" type="text" class="input" maxlength="160" placeholder="O que precisa ser feito? (ex.: Limpar a vitrine)" required style="grid-column:1/-1;" />
+            <textarea id="tfDesc" class="input" rows="2" maxlength="1000" placeholder="Detalhes (opcional)" style="grid-column:1/-1;resize:vertical;"></textarea>
+            <div><label class="label">Para quem</label>
+              <select id="tfPara" class="select"><option value="todos">Todos os funcionários</option>${funcs.map((f) => `<option value="${escapeHtml(f.userId)}">${escapeHtml(f.nome || f.email || 'Funcionário')}</option>`).join('')}<option value="eu">Eu mesmo</option></select></div>
+            <div><label class="label">Quando</label>
+              <select id="tfTipo" class="select"><option value="dia">Só em um dia</option><option value="diaria">Todos os dias (rotina)</option></select></div>
+            <div><label class="label">Dia (ou a partir de)</label><input id="tfData" type="date" class="input" value="${escapeHtml(dia)}" /></div>
+            <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary" style="width:100%;">Criar tarefa</button></div>
+          </form>
+          ${funcs.length === 0 ? '<p style="margin:10px 0 0;font-size:12px;color:var(--slate-500);">Você ainda não tem funcionários cadastrados. Cadastre em Usuários &amp; Permissões para atribuir tarefas a eles.</p>' : ''}
+        </div>
+        <div class="card" style="padding:18px;">
+          <strong style="display:block;font-size:15px;margin-bottom:10px;">📋 Acompanhamento da equipe — ${escapeHtml(tarefaDiaLabel(dia))}</strong>
+          ${todas.length === 0 ? '<p style="margin:0;font-size:13px;color:var(--slate-500);">Nenhuma tarefa criada ainda.</p>' : `<div style="display:flex;flex-direction:column;gap:10px;">
+            ${todas.map((t) => {
+              const aplica = tarefaAplicaNoDia(t, dia);
+              const pessoas = tarefaPessoas(emp, t);
+              const feitas = pessoas.filter((p) => tarefaCheck(t.id, p.userId, dia)).length;
+              return `<div style="border:1px solid var(--slate-200);border-radius:12px;padding:12px;${aplica ? '' : 'opacity:0.6;'}">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div><strong style="font-size:14px;">${escapeHtml(t.titulo)}</strong>
+                    <div style="font-size:12px;color:var(--slate-500);margin-top:2px;">${t.assignedTo ? 'Para: ' + escapeHtml(tarefaNomeUsuario(emp, t.assignedTo)) : 'Para: todos os funcionários'} • ${t.diaria ? 'Todos os dias desde ' + escapeHtml(fmtDataBR(t.dia)) : escapeHtml(fmtDataBR(t.dia))}${t.ativo ? '' : ' • <strong>pausada</strong>'}</div>
+                    ${t.descricao ? `<div style="font-size:12px;color:var(--slate-600);margin-top:2px;">${escapeHtml(t.descricao)}</div>` : ''}</div>
+                  <div style="display:flex;gap:6px;align-items:flex-start;">
+                    ${aplica && pessoas.length ? `<span class="badge ${feitas === pessoas.length ? 'badge-green' : 'badge-amber'}">${feitas}/${pessoas.length}</span>` : ''}
+                    <button type="button" class="btn btn-outline btn-sm" onclick="tarefaAlternarAtivo('${escapeHtml(t.id)}')">${t.ativo ? 'Pausar' : 'Reativar'}</button>
+                    <button type="button" class="btn btn-danger-soft btn-sm" onclick="tarefaExcluir('${escapeHtml(t.id)}')">Excluir</button>
+                  </div>
+                </div>
+                ${aplica && pessoas.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${pessoas.map((p) => { const ck = tarefaCheck(t.id, p.userId, dia); return `<span class="badge ${ck ? 'badge-green' : 'badge-slate'}">${ck ? '✔' : '⏳'} ${escapeHtml(p.nome)}${ck ? ' • ' + escapeHtml(new Date(ck.doneAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : ''}</span>`; }).join('')}</div>` : ''}
+              </div>`; }).join('')}</div>`}
+        </div>`;
+      }
+      return `<div style="display:flex;flex-direction:column;gap:16px;">
+        <div><h1 style="margin:0;font-size:24px;font-weight:800;">Tarefas da equipe</h1>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--slate-500);">${admin ? 'Crie tarefas do dia ou rotinas diárias e acompanhe o que a equipe já fez.' : 'Marque cada tarefa quando terminar.'}</p></div>
+        ${aviso}${barraDia}${meuBloco}${adminBloco}
+      </div>`;
+    }
+
     function renderTabPedidos(emp) {
-      const lista = state.pedidos.filter((p) => p.companyId === emp.id && (ui.pedidoStatusFilter === 'todos' || p.status === ui.pedidoStatusFilter));
+      const lista = ordenarPedidosPainel(state.pedidos.filter((p) => p.companyId === emp.id && (ui.pedidoStatusFilter === 'todos' || p.status === ui.pedidoStatusFilter)));
       const prods = state.produtos.filter((p) => p.companyId === emp.id && p.status === 'ativo');
       const servsPed = state.servicos.filter((s) => s.companyId === emp.id && s.ativo !== false);
 
@@ -5452,6 +5748,7 @@ ON CONFLICT (email) DO NOTHING;`;
                   <option value="Dinheiro">Dinheiro</option>
                 </select>
               </div>
+              <div style="grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><label class="label" style="margin:0;" for="ppEntrega">📅 Data de entrega (opcional)</label><input id="ppEntrega" type="date" class="input" style="width:auto;" /></div>
               <div style="grid-column:1/-1;"><textarea id="ppObs" class="input" rows="2" maxlength="500" style="resize:vertical;" placeholder="Observação do pedido (ex.: sem cebola, entregar à tarde...)"></textarea></div>
               <button type="submit" class="btn btn-primary">Criar Pedido</button>
             </form>
@@ -5490,10 +5787,11 @@ ON CONFLICT (email) DO NOTHING;`;
                             <span style="font-size:12px;color:var(--slate-500);">Status:</span>
                             ${cancelado
                               ? '<span class="badge badge-red">Cancelado</span>'
-                              : `<select class="select" ${isPago ? 'disabled' : ''} style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;background:${isPago ? 'var(--green-100)' : 'var(--amber-100)'};color:${isPago ? '#15803d' : '#b45309'};" onchange="alterarStatusPedido('${escapeHtml(ped.id)}', this.value)">
-                                  ${STATUS_PEDIDO.filter((x) => x !== 'Cancelado').map((x) => `<option value="${escapeHtml(x)}" ${ped.status === x ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}
+                              : `<select class="select" style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;background:${(isPago || ped.status === 'Entregue') ? 'var(--green-100)' : 'var(--amber-100)'};color:${(isPago || ped.status === 'Entregue') ? '#15803d' : '#b45309'};" onchange="alterarStatusPedido('${escapeHtml(ped.id)}', this.value)">
+                                  ${STATUS_PEDIDO.filter((x) => x !== 'Cancelado' && (!isPago || x === 'Pago' || x === 'Entregue')).map((x) => `<option value="${escapeHtml(x)}" ${ped.status === x ? 'selected' : ''}>${escapeHtml(x)}</option>`).join('')}
                                 </select>`}
                           </div>
+                          ${pedidoEntregaHtml(ped)}
                           <div style="display:flex;gap:6px;flex-wrap:wrap;">
                             ${pedidoPodeEditar(ped) ? `<button type="button" class="btn btn-outline btn-sm" onclick="abrirModalPedido('editar','${escapeHtml(ped.id)}')">✏️ Editar</button>` : ''}
                             ${!cancelado && (!isPago || isCompanyAdminUser()) ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="abrirModalPedido('cancelar','${escapeHtml(ped.id)}')">${isPago ? '↩ Estornar e cancelar' : '✖ Cancelar pedido'}</button>` : ''}
@@ -6735,7 +7033,7 @@ ON CONFLICT (email) DO NOTHING;`;
                 sel && activePlanAllows('permissoes')
                   ? `<strong style="display:block;font-size:15px;margin-bottom:10px;">Permissões — ${escapeHtml(sel.nome)}</strong>
                      <div class="grid-1 grid-2-sm" style="gap:8px;">
-                       ${ALL_ABAS.filter((a) => a.id !== 'impulsionar').map((a) => `
+                       ${ALL_ABAS.filter((a) => a.id !== 'impulsionar' && a.id !== 'tarefas').map((a) => `
                          <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--slate-200);border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;">
                            <span>${escapeHtml(a.label)}</span>
                            <input type="checkbox" ${perms[a.id] ? 'checked' : ''} onchange="setFuncionarioPermissao('${escapeHtml(sel.id)}','${escapeHtml(a.id)}',this.checked)" />
@@ -7583,6 +7881,9 @@ ON CONFLICT (email) DO NOTHING;`;
 
           <div class="card" style="padding:18px;">
             <strong style="display:block;font-size:15px;margin-bottom:12px;">${editPlan ? 'Editar Plano: ' + escapeHtml(editPlan.nome) : '+ Novo Plano'}</strong>
+            ${editPlan ? '' : `<div style="background:var(--green-100);border:1px solid #86efac;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:13px;color:#166534;"><strong>🎁 Quer criar o plano gratuito?</strong> O site funciona e o pedido do cliente vai para o WhatsApp da loja. Preenche tudo com um clique; depois você libera o que quiser.</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="planoGratuitoPreset()">Preencher plano gratuito</button></div>`}
             <form id="masterPlanForm" style="display:flex;flex-direction:column;gap:12px;">
               <div class="grid-1 grid-2-sm grid-4-lg" style="gap:10px;">
                 <div><label class="label">Nome</label><input id="mpNome" type="text" class="input" required value="${escapeHtml(editPlan ? editPlan.nome : '')}" /></div>
@@ -7620,6 +7921,10 @@ ${(() => {
                       <span><strong>${escapeHtml(f.label)}</strong><br/><span style="color:var(--slate-500);">${escapeHtml(f.hint)}</span></span>
                     </label>`).join('')}
                 </div>
+                <label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid #86efac;background:var(--green-100);border-radius:10px;font-size:12px;cursor:pointer;margin-top:8px;">
+                  <input type="checkbox" id="mpWhats" style="margin-top:2px;" ${cfg.whatsapp ? 'checked' : ''} />
+                  <span><strong>💬 Pedido pelo WhatsApp da loja (plano gratuito)</strong><br/><span style="color:var(--slate-500);">O carrinho do site envia o cliente para o WhatsApp da loja com os produtos escolhidos. Vale quando "Pedidos" está desmarcado.</span></span>
+                </label>
                 <p style="margin:8px 0 0;font-size:11px;color:var(--slate-500);">Recurso desmarcado fica bloqueado para as empresas deste plano, mas os dados delas continuam guardados e voltam quando o recurso for liberado (mudança de plano ou edição aqui).</p>
               </div>
 
@@ -8671,6 +8976,7 @@ ${(() => {
           const modalidade = document.getElementById('mpModalidade')?.value === 'somente_site' ? 'somente_site' : 'site_painel';
           const funcionalidades = {};
           PLAN_FEATURES.forEach((f) => { funcionalidades[f.id] = Boolean(document.getElementById('mpF-' + f.id)?.checked); });
+          funcionalidades.whatsapp = Boolean(document.getElementById('mpWhats')?.checked);
           const pixRaw = document.getElementById('mpPix')?.value || '';
           let pixCodigo = '';
           if (String(pixRaw).trim()) {
@@ -8898,7 +9204,8 @@ ${(() => {
       if (!canAccessTab('pedidos')) { showToast('Sem permissão para alterar pedidos.', 'error'); return; }
       if (novoStatus === 'Cancelado') { abrirModalPedido('cancelar', pedId); return; }
       if (ped.status === novoStatus) return;
-      await opRpc('set_order_status', { p_order: pedId, p_new: novoStatus }, `Pedido ${ped.numero} atualizado para "${novoStatus}".`);
+      const okSt = await opRpc('set_order_status', { p_order: pedId, p_new: novoStatus }, `Pedido ${ped.numero} atualizado para "${novoStatus}".`);
+      if (okSt && (novoStatus === 'Pronto' || novoStatus === 'Pago')) pedidoLembrarFoto(ped, novoStatus);
     }
 
     async function confirmarCancelamentoPedido(pedId) {
@@ -8939,7 +9246,8 @@ ${(() => {
       const emp = getActiveCompany();
       if (!ped || !emp || ped.companyId !== emp.id) return;
       if (!canAccessTab('cozinha')) { showToast('Sem acesso ao painel da cozinha.', 'error'); return; }
-      await opRpc('set_order_status', { p_order: pedId, p_new: novoStatus }, `Pedido ${ped.numero} atualizado.`);
+      const okCz = await opRpc('set_order_status', { p_order: pedId, p_new: novoStatus }, `Pedido ${ped.numero} atualizado.`);
+      if (okCz && novoStatus === 'Pronto') pedidoLembrarFoto(ped, novoStatus);
     }
 
     async function lancarPedidoMesa() {
@@ -9061,7 +9369,11 @@ ${(() => {
           p_cliente_tel: document.getElementById('ppTel')?.value.trim() || '', p_endereco: '', p_pagamento: document.getElementById('ppPag')?.value || 'Pix', p_obs: '',
           p_itens: [{ produto_id: prodId, quantidade: qtd }],
         }, null);
-        if (r) showToast(`Pedido ${r.numero || ''} criado!`);
+        if (r) {
+          const dEnt = document.getElementById('ppEntrega')?.value || '';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dEnt) && r.id) { try { await getSupabaseClient().rpc('set_order_delivery', { p_order: r.id, p_data: dEnt }); await refreshAll(); renderApp(); } catch (e) {} }
+          showToast(`Pedido ${r.numero || ''} criado!`);
+        }
       });
 
       rebindForm('novaVendaForm', async () => {
@@ -9438,6 +9750,12 @@ ${(() => {
       if (!pl || !canManagePlanPayment(emp)) { showToast('Entre com a conta da empresa para solicitar um plano.', 'error'); return; }
       const ciclo = ui.planosCiclo === 'anual' ? 'anual' : 'mensal';
       const aberta = getOpenPlanRequest(emp.id);
+      if (planoEhGratis(pl)) {
+        if (!window.confirm('Ativar o plano gratuito "' + pl.nome + '"? Os recursos que ele não inclui ficarão bloqueados (seus dados continuam guardados).')) return;
+        const g = await getSupabaseClient().rpc('request_plan', { p_company: emp.id, p_plan: pl.id, p_ciclo: 'mensal' });
+        if (g.error) { showToast(opErrMsg(g.error), 'error'); return; }
+        await refreshAll(); showToast('Plano gratuito ativado!'); renderApp(); return;
+      }
       if (aberta && aberta.planId === pl.id && aberta.ciclo === ciclo) { ui.pagamentoReqId = aberta.id; state.view = 'pagamento_plano'; renderApp(); return; }
       const r = await getSupabaseClient().rpc('request_plan', { p_company: emp.id, p_plan: pl.id, p_ciclo: ciclo });
       if (r.error) { showToast(opErrMsg(r.error), 'error'); return; }
@@ -9470,6 +9788,7 @@ ${(() => {
         if (!nome) { showToast('Informe o nome do plano.', 'error'); return; }
         const funcionalidades = {};
         PLAN_FEATURES.forEach((f) => { funcionalidades[f.id] = Boolean(g('mpF-' + f.id)?.checked); });
+        funcionalidades.whatsapp = Boolean(g('mpWhats')?.checked);
         let pixCodigo = '';
         const pixRaw = g('mpPix')?.value || '';
         if (String(pixRaw).trim()) { const v = WGQR.validatePix(pixRaw); if (!v.ok) { showToast(v.msg, 'error'); return; } pixCodigo = v.code; }
@@ -10107,7 +10426,11 @@ ${(() => {
           p_cliente_tel: document.getElementById('ppTel')?.value.trim() || '', p_endereco: '', p_pagamento: document.getElementById('ppPag')?.value || 'Pix',
           p_obs: (document.getElementById('ppObs')?.value || '').trim().slice(0, 500), p_itens: [Object.assign(item0, { quantidade: qtd })],
         }, null);
-        if (r) showToast(`Pedido ${r.numero || ''} criado!`);
+        if (r) {
+          const dEnt = document.getElementById('ppEntrega')?.value || '';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dEnt) && r.id) { try { await getSupabaseClient().rpc('set_order_delivery', { p_order: r.id, p_data: dEnt }); await refreshAll(); renderApp(); } catch (e) {} }
+          showToast(`Pedido ${r.numero || ''} criado!`);
+        }
       });
 
       rebindForm('novaVendaForm', async () => {
